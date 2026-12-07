@@ -13,6 +13,7 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
   onClick,
 }) => {
   const [customVideoSrc, setCustomVideoSrc] = useState<string | null>(clip.videoSrc || null);
+  const hasUploadedVideo = Boolean(customVideoSrc);
   const [isHovered, setIsHovered] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -178,10 +179,10 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
         <div className="absolute top-3 left-3 flex items-center gap-1.5 z-10">
           <span className="px-2 py-0.5 rounded-full bg-red-600/90 text-white text-[9px] font-mono tracking-wider flex items-center gap-1 uppercase font-bold shadow">
             <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-            0:05 Loop
+            {hasUploadedVideo ? '5s VIDEO' : 'VISUAL PREVIEW'}
           </span>
           <span className="px-2 py-0.5 rounded-full bg-black/70 text-slate-300 text-[9px] font-mono border border-white/10 backdrop-blur-sm">
-            Muted Preview
+            {hasUploadedVideo ? 'Muted Preview' : 'No video uploaded'}
           </span>
         </div>
 
@@ -208,7 +209,7 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
         <div>
           <div className="flex items-center justify-between text-[11px] font-mono text-[#1E90FF] mb-1">
             <span className="truncate pr-2 font-semibold">{clip.artistOrTopic}</span>
-            <span className="text-slate-400 flex-shrink-0">{clip.views}</span>
+            <span className="text-slate-400 flex-shrink-0">{hasUploadedVideo ? clip.views : 'CLIP PENDING'}</span>
           </div>
           <h4 className="text-base font-bold text-white mb-1.5 font-['Outfit',sans-serif] group-hover:text-[#1E90FF] transition-colors leading-snug">
             {clip.title}
@@ -221,7 +222,7 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
         <div className="pt-3 border-t border-white/5 flex items-center justify-between text-xs font-semibold text-[#1E90FF]">
           <span className="flex items-center gap-1.5">
             <Volume2 className="w-3.5 h-3.5" />
-            <span>Tap for Fullscreen + Sound</span>
+            <span>{hasUploadedVideo ? 'Tap for Fullscreen + Sound' : 'Visual preview · Upload clip in Admin'}</span>
           </span>
           <span className="text-[10px] font-mono text-slate-400">0:05 HD</span>
         </div>
