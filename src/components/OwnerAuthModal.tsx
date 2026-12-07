@@ -279,6 +279,14 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
               {showPasscode ? 'Hide password' : 'Show password'}
             </button>
             <button
+              type="button"
+              onClick={handleForgotPassword}
+              disabled={isLoading || isGoogleLoading}
+              className="w-full min-h-[42px] text-sm font-semibold text-[#60A5FA] hover:text-white underline underline-offset-4 disabled:opacity-50"
+            >
+              {isLoading ? 'Please wait…' : 'Forgot password? Email me a reset link'}
+            </button>
+            <button
               type="submit"
               disabled={isLoading || isGoogleLoading}
               className="w-full min-h-[46px] py-3 px-4 rounded-xl bg-[#1E90FF] hover:bg-[#1873cc] disabled:opacity-60 text-white text-sm font-semibold transition-all shadow-lg shadow-[#1E90FF]/25"
@@ -286,14 +294,6 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
               {isLoading ? 'Verifying Firebase account…' : 'Sign in with Email & Password'}
             </button>
           </form>
-          <button
-            type="button"
-            onClick={handleForgotPassword}
-            disabled={isLoading || isGoogleLoading}
-            className="w-full text-right text-xs text-[#60A5FA] hover:text-white disabled:opacity-50"
-          >
-            Forgot password? Send reset link
-          </button>
           <p className="text-[11px] text-slate-400 leading-relaxed">
             Authenticates directly with Firebase for cloud Firestore and Storage access.
           </p>
