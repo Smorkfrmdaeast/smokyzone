@@ -938,20 +938,22 @@ export const setMediaItem = async (
     })
   );
 
-  // 4. Gate Cloud Storage + Firestore writes strictly on verified Firebase Google Auth
-  if (!hasFirebaseGoogleOwnerSession()) {
-    const warning = `Saved locally only. Sign in with Google (${OWNER_EMAIL_DISPLAY}) in Passcode & Cloud to upload to Firebase Storage & Firestore.`;
-    updateCloudSyncState({
-      status: 'error',
-      storageStatus: 'error',
-      activeItem: label,
-      integrityStatus: 'verified',
-      error: warning,
-    });
-    return { cloudSynced: false, localUrl: localCacheValue, warning };
-  }
+  // 4. Firebase Spark cannot accept Cloud Storage uploads. Keep the verified
+  // media in this browser's IndexedDB and never report a failed cloud upload
+  // as if it were a published site asset. Shared media must be bundled under
+  // /public and deployed with the existing Vercel project.
+  const warning =
+    'Saved on this device only. Firebase Storage uploads are unavailable on the Spark plan. To publish this media for all visitors, bundle it under /public/media and deploy the existing Smoky Zone site.';
+  updateCloudSyncState({
+    status: 'idle',
+    storageStatus: 'idle',
+    activeItem: label,
+    integrityStatus: 'verified',
+    error: warning,
+  });
+  return { cloudSynced: false, localUrl: localCacheValue, warning };
 
-  // 5. Upload binary payload to Firebase Storage and write compact pointer doc to Firestore
+  // 5. Cloud Storage publishing is intentionally disabled for Firebase Spark.
   const isRemoteHttp =
     typeof dataUrlOrFileOrBlob === 'string' &&
     (dataUrlOrFileOrBlob.startsWith('http://') || dataUrlOrFileOrBlob.startsWith('https://'));
