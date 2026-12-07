@@ -2,6 +2,8 @@ import {
   signOut,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   GoogleAuthProvider,
   getAdditionalUserInfo,
   User,
@@ -447,16 +449,17 @@ export const loginOwnerWithGoogle = async (options?: { forceAccountChooser?: boo
 
   isSignInFlowActive = true;
   try {
-    // Start the popup immediately in the click gesture. Awaiting auth-state
-    // checks or signOut here can consume the browser's transient user activation,
-    // causing mobile Chrome to open a broken/null auth window.
+    // Use a full-page OAuth redirect instead of a popup. Android browsers and
+    // embedded webviews can create an unreachable "null" popup window.
     const provider = new GoogleAuthProvider();
     provider.addScope('email');
     provider.addScope('profile');
-    // Always show the chooser so either approved Google account can be selected.
     provider.setCustomParameters({ prompt: 'select_account' });
 
-    const cred = await signInWithPopup(auth, provider);
+    await signInWithRedirect(auth, provider);
+    // The browser navigates away for Google OAuth. Keep the modal pending if a
+    // browser delays navigation; auth state is verified after returning.
+    return await new Promise<User>(() => {});
     // Force refresh ID token so claims reflect latest Firebase Auth state
     await cred.user.getIdToken(true).catch(() => {});
     const identity = await resolveFirebaseUserIdentity(cred.user, cred);
@@ -606,6 +609,15 @@ export const logoutOwner = async (): Promise<void> => {
 
 // Persistent Owner Session Guard: preserves passcode & verified Google sessions until manual logout
 export const initOwnerSessionGuard = (onRevoked?: () => void): (() => void) => {
+  // Consume the OAuth redirect result on return from Google. The auth-state
+  // observer below performs the owner allowlist and verified-email checks.
+  void getRedirectResult(auth).catch((err) => {
+    console.error('[SmokyZone Auth] Google redirect result failed:', err);
+    window.dispatchEvent(new CustomEvent('smokyzone_auth_change', {
+      detail: { authenticated: false, authError: (err as Error)?.message || String(err) },
+    }));
+  });
+
   const unsubAuth = onAuthStateChanged(auth, async (user) => {
     markFirebaseAuthInitialized();
     const hasPasscode = hasActivePasscodeSession();
