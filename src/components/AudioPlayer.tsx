@@ -393,12 +393,8 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
   // Resolve only the real audio assigned to this track. Never substitute another song.
   const resolveAudioSrc = useCallback(async (track: MusicTrack): Promise<string> => {
-    try {
-      const custom = await getMediaItem(`audio_track_${track.id}`);
-      if (custom) return custom;
-    } catch {
-      // ignore
-    }
+    // An explicit source in the playlist is authoritative and must not be
+    // overridden by stale browser/Firestore cache entries.
     const rawSrc = track.audioSrc?.trim();
     if (rawSrc) {
       if (
@@ -410,13 +406,21 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       ) {
         return rawSrc;
       }
-      // If it's a media storage key (e.g. audio_track_...), resolve it safely
       try {
         const storedByKey = await getMediaItem(rawSrc);
         if (storedByKey) return storedByKey;
       } catch {
         // ignore
       }
+    }
+
+    // Uploaded tracks may still be available from this browser's IndexedDB
+    // cache or a legacy Firestore pointer. Never invent a source if absent.
+    try {
+      const custom = await getMediaItem(`audio_track_${track.id}`);
+      if (custom) return custom;
+    } catch {
+      // ignore
     }
     return '';
   }, []);
