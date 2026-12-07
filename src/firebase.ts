@@ -1,5 +1,5 @@
 import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
-import { initializeAuth, getAuth, browserLocalPersistence, Auth } from 'firebase/auth';
+import { initializeAuth, getAuth, browserLocalPersistence, browserPopupRedirectResolver, Auth } from 'firebase/auth';
 import { initializeFirestore, getFirestore, Firestore } from 'firebase/firestore';
 import { getStorage, FirebaseStorage } from 'firebase/storage';
 import defaultConfig from '../firebase-applet-config.json';
@@ -34,7 +34,11 @@ const db: Firestore = createFirestoreInstance(app);
 // callback on mobile browsers and can make a successful sign-in appear signed out.
 let authInstance: Auth;
 try {
-  authInstance = initializeAuth(app, { persistence: browserLocalPersistence });
+  authInstance = initializeAuth(app, {
+    persistence: browserLocalPersistence,
+    // Required for signInWithPopup() and getRedirectResult() when Auth is manually initialized.
+    popupRedirectResolver: browserPopupRedirectResolver,
+  });
 } catch (error) {
   // A hot-reloaded module may already have initialized Auth for this app.
   authInstance = getAuth(app);
