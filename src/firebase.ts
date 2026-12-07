@@ -8,12 +8,9 @@ const resolvedConfig = {
   projectId: (import.meta as any).env?.VITE_FIREBASE_PROJECT_ID || defaultConfig.projectId,
   appId: (import.meta as any).env?.VITE_FIREBASE_APP_ID || defaultConfig.appId,
   apiKey: (import.meta as any).env?.VITE_FIREBASE_API_KEY || defaultConfig.apiKey,
-  // On the production Vercel domain, keep Firebase's redirect helper same-origin.
-  // Preview/local hosts retain the project's default Firebase auth domain.
-  authDomain:
-    typeof window !== 'undefined' && window.location.hostname === 'smokyzone.vercel.app'
-      ? 'smokyzone.vercel.app'
-      : (import.meta as any).env?.VITE_FIREBASE_AUTH_DOMAIN || defaultConfig.authDomain,
+  // Use the project's native Firebase Auth domain so password-reset and
+  // verification action links are handled by Firebase's hosted action handler.
+  authDomain: (import.meta as any).env?.VITE_FIREBASE_AUTH_DOMAIN || defaultConfig.authDomain,
   firestoreDatabaseId: (import.meta as any).env?.VITE_FIREBASE_DATABASE_ID || defaultConfig.firestoreDatabaseId,
   storageBucket: (import.meta as any).env?.VITE_FIREBASE_STORAGE_BUCKET || defaultConfig.storageBucket,
   messagingSenderId: (import.meta as any).env?.VITE_FIREBASE_MESSAGING_SENDER_ID || defaultConfig.messagingSenderId,
