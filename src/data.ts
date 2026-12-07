@@ -504,7 +504,7 @@ export const VIDEO_PREVIEW_CLIPS: VideoClipItem[] = [
     description:
       'Sha EK singing live on the block, bringing aggressive Bronx cadence, rapid delivery, and authentic street resonance.',
     tag: 'Sha EK Singing',
-    views: '142.8K views',
+    views: 'FEATURED',
     artistOrTopic: 'Sha EK Singing',
   },
   {
@@ -517,7 +517,7 @@ export const VIDEO_PREVIEW_CLIPS: VideoClipItem[] = [
     description:
       'Nanni Omologo delivering raw indigenous melodies and gritty Eastern street rhythms straight from the grassroots of the East.',
     tag: 'Nanni Omologo Singing',
-    views: '116.4K views',
+    views: 'FEATURED',
     artistOrTopic: 'Nanni Omologo Singing',
   },
   {
@@ -530,7 +530,7 @@ export const VIDEO_PREVIEW_CLIPS: VideoClipItem[] = [
     description:
       'High-voltage footage of the Enugu street nightlife crowd shouting every lyric under neon lanterns and street flare illumination.',
     tag: 'Enugu Street Nightlife',
-    views: '189.2K views',
+    views: 'FEATURED',
     artistOrTopic: 'Enugu Street Nightlife Crowd',
   },
   {
@@ -543,8 +543,34 @@ export const VIDEO_PREVIEW_CLIPS: VideoClipItem[] = [
     description:
       'Direct rear-camera recording capturing late-night booth takes, booming studio monitors, and spontaneous freestyle sessions.',
     tag: 'Rear-Camera Studio Recording',
-    views: '94.3K views',
+    views: 'FEATURED',
     artistOrTopic: 'Rear-Camera Studio Recording',
+  },
+  {
+    id: 'clip-lamine-sengue-studio',
+    title: 'Lamine Sengue — Studio Session',
+    subtitle: 'Behind the scenes in the studio',
+    category: 'studio',
+    thumbnail: '/images/StockCake-Neon Music Studio_1758587212.jpg',
+    duration: '0:05',
+    description:
+      'Reserved for the Lamine Sengue studio footage. Upload the real five-second clip in Admin Studio to enable playback and sound.',
+    tag: 'Lamine Sengue Studio',
+    views: 'NEW CLIP',
+    artistOrTopic: 'Lamine Sengue',
+  },
+  {
+    id: 'clip-enugu-club-nightlife',
+    title: 'Enugu Club Night',
+    subtitle: 'Club atmosphere, music, and nightlife',
+    category: 'street',
+    thumbnail: '/images/street_party.jpg',
+    duration: '0:05',
+    description:
+      'Reserved for the club video. Upload the real five-second footage in Admin Studio to enable playback and sound.',
+    tag: 'Club Night',
+    views: 'NEW CLIP',
+    artistOrTopic: 'Enugu Nightlife',
   },
 ];
 
