@@ -1,5 +1,7 @@
 import {
   signOut,
+  signInWithEmailAndPassword,
+  sendEmailVerification,
   onAuthStateChanged,
   signInWithRedirect,
   getRedirectResult,
@@ -414,6 +416,66 @@ export const resolveFirebaseUserIdentity = async (
   }
 
   return identity;
+};
+
+// Firebase Email/Password sign-in for the approved Smoky Zone owner accounts.
+export const loginOwnerWithEmailPassword = async (email: string, password: string): Promise<User> => {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!isVerifiedOwnerEmail(normalizedEmail)) {
+    recordFailedAttempt();
+    throw new Error(`Access denied. Use one of the ${OWNER_EMAIL_DISPLAY}.`);
+  }
+  if (!password) throw new Error('Enter your account password.');
+
+  let credential: UserCredential;
+  try {
+    credential = await signInWithEmailAndPassword(auth, normalizedEmail, password);
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code || '';
+    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+      recordFailedAttempt();
+      throw new Error('Email or password is incorrect. Check the details and try again.');
+    }
+    if (code === 'auth/too-many-requests') {
+      throw new Error('Firebase temporarily blocked sign-in attempts. Wait a little and try again.');
+    }
+    throw err;
+  }
+
+  const user = credential.user;
+  await user.reload().catch(() => {});
+  if (!user.email || !isVerifiedOwnerEmail(user.email)) {
+    await signOut(auth);
+    throw new Error('This Firebase account is not approved for Owner Studio.');
+  }
+  if (!user.emailVerified) {
+    await sendEmailVerification(user).catch(() => {});
+    await signOut(auth);
+    throw new Error('Your email is not verified yet. Firebase has been asked to send a verification link. Verify your email, then sign in again.');
+  }
+
+  clearFailedAttempts();
+  await user.getIdToken(true);
+  setUidIdentityCache(user.uid, {
+    email: normalizedEmail,
+    emailVerified: true,
+    source: 'firebase-email-password',
+    claimKeys: ['email', 'email_verified'],
+    hasTokenEmailClaim: true,
+  });
+  setVerifiedOwnerSessionCache(normalizedEmail, user.uid);
+  updateCloudSyncState({
+    firebaseAuthVerified: true,
+    firebaseAuthEmail: normalizedEmail,
+    error: null,
+  });
+  await ensureOwnerAdminStatusDoc(getDeviceInfo());
+  await publishCurrentConfigToCloud().catch(() => {});
+  window.dispatchEvent(new CustomEvent('smokyzone_auth_change', {
+    detail: { authenticated: true, email: normalizedEmail, userInitiated: true },
+  }));
+  addActivityLog('Owner Logged In (Firebase Email)', `Signed in as ${normalizedEmail} on ${getDeviceInfo()}`, 'security');
+  return user;
 };
 
 // Google Sign-In restricted to the two explicitly approved owner accounts.
