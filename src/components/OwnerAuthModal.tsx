@@ -19,6 +19,7 @@ import {
   setupOwnerPasscode,
   loginOwnerWithPasscode,
   loginOwnerWithEmailPassword,
+  loginOwnerWithGoogle,
   sendOwnerPasswordReset,
   getRateLimitStatus,
 } from '../utils/authManager';
@@ -118,6 +119,19 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
       setErrorMsg(err instanceof Error ? err.message : 'Could not send the password reset email.');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    if (isLoading || isGoogleLoading) return;
+    setErrorMsg('');
+    setSuccessMsg('');
+    setIsGoogleLoading(true);
+    try {
+      await loginOwnerWithGoogle({ forceAccountChooser: true });
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Google sign-in failed.');
+      setIsGoogleLoading(false);
     }
   };
 
@@ -245,6 +259,17 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
             <Cloud className="w-3.5 h-3.5" />
             <span>Firebase Cloud Owner Access</span>
           </div>
+          <button
+            type="button"
+            onClick={handleGoogleSignIn}
+            disabled={isLoading || isGoogleLoading}
+            className="w-full min-h-[46px] mb-3 py-3 px-4 rounded-xl bg-white hover:bg-slate-100 disabled:opacity-60 text-slate-900 text-sm font-semibold transition-all flex items-center justify-center gap-2"
+          >
+            {isGoogleLoading ? 'Connecting to Google…' : 'Continue with Google'}
+          </button>
+          <p className="text-[11px] text-slate-400 text-center mb-3">
+            Use an approved owner Google account for secure Firebase cloud access.
+          </p>
           <form onSubmit={handleEmailPasswordSignIn} className="space-y-3">
             <div>
               <label htmlFor="firebase-owner-email" className="block text-[11px] font-mono text-slate-400 uppercase mb-1.5">Owner Email</label>
