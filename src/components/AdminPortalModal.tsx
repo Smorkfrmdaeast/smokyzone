@@ -320,7 +320,6 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       setUploadProgress(null);
     } finally {
       setIsUploading(false);
-      setReplacePlaylistOnBatchUpload(false);
     }
   };
 
@@ -620,6 +619,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       showToast(err instanceof Error ? err.message : 'Some audio files failed to process. Please try MP3/WAV/M4A files.', 'error');
     } finally {
       setIsUploading(false);
+      setReplacePlaylistOnBatchUpload(false);
     }
   };
 
