@@ -4,7 +4,7 @@ import {
   sendEmailVerification,
   sendPasswordResetEmail,
   onAuthStateChanged,
-  signInWithRedirect,
+  signInWithPopup,
   getRedirectResult,
   GoogleAuthProvider,
   getAdditionalUserInfo,
@@ -530,17 +530,43 @@ export const loginOwnerWithGoogle = async (options?: { forceAccountChooser?: boo
 
   isSignInFlowActive = true;
   try {
-    // Use a full-page OAuth redirect instead of a popup. Android browsers and
-    // embedded webviews can create an unreachable "null" popup window.
+    // Use Firebase's popup flow to avoid the cross-origin sessionStorage
+    // dependency that breaks redirect sign-in in storage-partitioned browsers.
     const provider = new GoogleAuthProvider();
     provider.addScope('email');
     provider.addScope('profile');
     provider.setCustomParameters({ prompt: 'select_account' });
 
-    await signInWithRedirect(auth, provider);
-    // The browser navigates away for Google OAuth. Keep the modal pending if a
-    // browser delays navigation; auth state is verified after returning.
-    return await new Promise<User>(() => {});
+    const credential = await signInWithPopup(auth, provider);
+    const user = credential.user;
+    const email = getUserPrimaryEmail(user);
+
+    if (!email || !isVerifiedOwnerEmail(email)) {
+      await signOut(auth);
+      throw new Error('This Google account is not approved for Smoky Zone Owner Studio.');
+    }
+
+    if (!isFirebaseUserEmailVerified(user)) {
+      await signOut(auth);
+      throw new Error('Verify this Google account email before accessing Owner Studio.');
+    }
+
+    await user.getIdToken(true).catch(() => {});
+    setVerifiedOwnerSessionCache(email, user.uid);
+    setPasscodeSession(email);
+    updateCloudSyncState({
+      firebaseAuthVerified: true,
+      firebaseAuthEmail: email,
+      error: null,
+    });
+    await ensureOwnerAdminStatusDoc(getDeviceInfo()).catch((syncErr) => {
+      console.warn('[SmokyZone Auth] Could not sync system/admin_status after Google sign-in:', syncErr);
+    });
+    await publishCurrentConfigToCloud().catch(() => {});
+    window.dispatchEvent(new CustomEvent('smokyzone_auth_change', {
+      detail: { authenticated: true, email, userInitiated: true },
+    }));
+    return user;
   } catch (err: unknown) {
     const code = (err as { code?: string })?.code || '';
     const errMsg = err instanceof Error ? err.message : String(err);
