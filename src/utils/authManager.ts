@@ -624,9 +624,47 @@ export const logoutOwner = async (): Promise<void> => {
 
 // Persistent Owner Session Guard: preserves passcode & verified Google sessions until manual logout
 export const initOwnerSessionGuard = (onRevoked?: () => void): (() => void) => {
-  // Consume the OAuth redirect result on return from Google. The auth-state
-  // observer below performs the owner allowlist and verified-email checks.
-  void getRedirectResult(auth).catch((err) => {
+  // Complete Google OAuth when the browser returns to the app after a full-page
+  // redirect (common on mobile browsers where popup windows are unreliable).
+  // Previously this result was silently discarded, so Google could return to the
+  // homepage without ever establishing the Owner Studio session.
+  void getRedirectResult(auth).then(async (credential) => {
+    if (!credential?.user) return;
+    const user = credential.user;
+    await user.reload().catch(() => {});
+    const email = getUserPrimaryEmail(user);
+    if (!email || !isVerifiedOwnerEmail(email) || !isFirebaseUserEmailVerified(user)) {
+      await signOut(auth).catch(() => {});
+      window.dispatchEvent(new CustomEvent('smokyzone_auth_change', {
+        detail: { authenticated: false, authError: 'This Google account is not an approved, verified Smoky Zone owner account.' },
+      }));
+      return;
+    }
+
+    await user.getIdToken(true).catch(() => {});
+    setUidIdentityCache(user.uid, {
+      email,
+      emailVerified: true,
+      source: 'firebase-google-redirect',
+      claimKeys: ['email', 'email_verified'],
+      hasTokenEmailClaim: true,
+    });
+    setVerifiedOwnerSessionCache(email, user.uid);
+    setPasscodeSession(email);
+    updateCloudSyncState({
+      firebaseAuthVerified: true,
+      firebaseAuthEmail: email,
+      error: null,
+    });
+    await ensureOwnerAdminStatusDoc(getDeviceInfo()).catch((err) => {
+      console.warn('[SmokyZone Auth] Could not sync system/admin_status after redirect:', err);
+    });
+    await publishCurrentConfigToCloud().catch(() => {});
+    window.dispatchEvent(new CustomEvent('smokyzone_auth_change', {
+      detail: { authenticated: true, email, userInitiated: true },
+    }));
+    addActivityLog('Owner Logged In (Google Redirect)', `Signed in as ${email} on ${getDeviceInfo()}`, 'security');
+  }).catch((err) => {
     console.error('[SmokyZone Auth] Google redirect result failed:', err);
     window.dispatchEvent(new CustomEvent('smokyzone_auth_change', {
       detail: { authenticated: false, authError: (err as Error)?.message || String(err) },
