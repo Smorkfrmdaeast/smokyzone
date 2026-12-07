@@ -54,8 +54,11 @@ export const parseSongFilename = (
     return { title: 'Untitled Track', detectedGenre: fallbackMatch.genre, match: fallbackMatch };
   }
 
-  // Remove extension
-  let clean = filename.replace(/\.(mp3|wav|m4a|aac|ogg|flac|webm)$/i, '');
+  // Remove extension and a leading numeric order prefix (e.g. "01 - Artist - Title").
+  let clean = filename
+    .replace(/\.(mp3|wav|m4a|aac|ogg|flac|webm)$/i, '')
+    .replace(/^\s*\d{1,2}\s*[-_.]\s*/, '')
+    .trim();
 
   // Strip video/audio metadata tags commonly found in downloaded music
   clean = clean
