@@ -313,7 +313,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
           'info'
         );
       } else {
-        showToast(`Photo uploaded to Firebase Storage & synced across all devices!`);
+        showToast(`Photo uploaded to Firestore media synced across all devices!`);
       }
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Error uploading photo. Please try another file.', 'error');
@@ -387,7 +387,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
         setConfig(updated);
         saveStoredConfig(updated);
         addActivityLog('Thumbnail Updated', `Updated thumbnail for short video (${clipId})`, 'media');
-        showToast(res.cloudSynced ? 'Clip thumbnail uploaded to Firebase Storage!' : res.warning || 'Saved locally only.', res.cloudSynced ? 'success' : 'info');
+        showToast(res.cloudSynced ? 'Clip thumbnail published to Firestore!' : res.warning || 'Saved locally only.', res.cloudSynced ? 'success' : 'info');
       } else if (file.type.startsWith('audio/')) {
         const res = await setMediaItem(`video_clip_audio_${clipId}`, file, file.type, (pct) =>
           setUploadProgress(Math.max(45, pct))
@@ -399,7 +399,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
         setConfig(updated);
         saveStoredConfig(updated);
         addActivityLog('Audio Clip Uploaded', `Uploaded audio track for short video (${clipId})`, 'media');
-        showToast(res.cloudSynced ? 'Clip audio uploaded to Firebase Storage!' : res.warning || 'Saved locally only.', res.cloudSynced ? 'success' : 'info');
+        showToast(res.cloudSynced ? 'Clip audio published to Firestore!' : res.warning || 'Saved locally only.', res.cloudSynced ? 'success' : 'info');
       } else {
         const res = await setMediaItem(`video_clip_${clipId}`, file, file.type, (pct) =>
           setUploadProgress(Math.max(45, pct))
@@ -411,7 +411,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
         setConfig(updated);
         saveStoredConfig(updated);
         addActivityLog('Video Clip Uploaded', `Uploaded new video clip media for short (${clipId})`, 'media');
-        showToast(res.cloudSynced ? 'Clip 0:05 video uploaded to Firebase Storage!' : res.warning || 'Saved locally only.', res.cloudSynced ? 'success' : 'info');
+        showToast(res.cloudSynced ? 'Clip 0:05 video published to Firestore!' : res.warning || 'Saved locally only.', res.cloudSynced ? 'success' : 'info');
       }
       setUploadProgress(100);
       setTimeout(() => setUploadProgress(null), 600);
@@ -537,7 +537,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
 
     setIsUploading(true);
     setUploadProgress(5);
-    setBatchUploadStatus(`Uploading ${mappedFiles.length} original tracks to existing Firebase Storage...`);
+    setBatchUploadStatus(`Uploading ${mappedFiles.length} original tracks to existing Firestore media storage...`);
 
     try {
       const updatedPlaylist = [...config.playlist];
@@ -553,7 +553,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
         });
         if (!result.cloudSynced || !result.downloadUrl) {
           throw new Error(
-            result.warning || `Firebase Storage did not confirm upload for ${track.title}. No substitute audio was assigned.`
+            result.warning || `Firestore media storage did not confirm upload for ${track.title}. No substitute audio was assigned.`
           );
         }
 
@@ -645,7 +645,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       setUploadProgress(100);
       setTimeout(() => setUploadProgress(null), 600);
       showToast(
-        `Loaded "${meta.title}" · Auto-matched genre: ${meta.genre}. Press Add & Save to upload to Firebase Storage!`
+        `Loaded "${meta.title}" · Auto-matched genre: ${meta.genre}. Press Add & Save to upload to Firestore!`
       );
     } catch {
       showToast('Failed to load audio file. Please ensure it is an MP3, WAV, or AAC audio file.', 'error');
@@ -815,18 +815,18 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     setDetectedGenreReason(null);
     addActivityLog(
       'Track Added & Synced',
-      `Added "${newTrack.title}" by ${newTrack.artist} (${newTrack.genre}) to playlist (${cloudUploadOk ? 'Firebase Storage' : 'Local Only'}).`,
+      `Added "${newTrack.title}" by ${newTrack.artist} (${newTrack.genre}) to playlist (${cloudUploadOk ? 'Firestore media storage' : 'Local Only'}).`,
       'music'
     );
 
     if (!cloudUploadOk) {
       showToast(
         cloudUploadWarning ||
-          `Track saved locally only. Sign in with Google (${OWNER_EMAIL_DISPLAY}) to upload audio to Firebase Storage.`,
+          `Track saved locally only. Sign in with Google (${OWNER_EMAIL_DISPLAY}) to upload audio to Firestore media storage.`,
         'error'
       );
     } else if (syncRes && 'syncedToCloud' in syncRes && syncRes.syncedToCloud) {
-      showToast(`✓ "${newTrack.title}" (${newTrack.genre}) uploaded to Firebase Storage & saved to Firestore!`);
+      showToast(`✓ "${newTrack.title}" (${newTrack.genre}) published to Firestore & saved to Firestore!`);
     } else {
       showToast(`Audio uploaded, but the playlist could not be confirmed in Firestore: ${syncRes && 'error' in syncRes ? syncRes.error : 'Unknown sync error'}`);
     }
@@ -972,13 +972,13 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       const track = config.playlist.find((t) => t.id === trackId);
       addActivityLog(
         'Audio File Updated',
-        `Replaced audio file for "${track?.title || trackId}" (${uploadRes.cloudSynced ? 'Firebase Storage' : 'Local Cache Only'}).`,
+        `Replaced audio file for "${track?.title || trackId}" (${uploadRes.cloudSynced ? 'Firestore media storage' : 'Local Cache Only'}).`,
         'music'
       );
       setUploadProgress(100);
       setTimeout(() => setUploadProgress(null), 600);
       if (uploadRes.cloudSynced && syncRes.syncedToCloud) {
-        showToast(`✓ Audio uploaded to Firebase Storage and playlist saved for "${track?.title || 'track'}"!`);
+        showToast(`✓ Audio published to Firestore and playlist saved for "${track?.title || 'track'}"!`);
       } else {
         showToast(
           uploadRes.warning || syncRes.error || 'Audio or playlist update was saved locally only.',
@@ -1263,7 +1263,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0" />
                 <span>
-                  Local browser mode active. Sign in with Google (<span className="font-mono text-white">{OWNER_EMAIL_DISPLAY}</span>) to enable live Firestore &amp; Firebase Storage sync.
+                  Local browser mode active. Sign in with Google (<span className="font-mono text-white">{OWNER_EMAIL_DISPLAY}</span>) to enable live Firestore &amp; Firestore media storage sync.
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -1951,7 +1951,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                       Fast 1-Click Song Upload &amp; Auto Genre Loader
                     </h3>
                     <p className="text-xs text-slate-300 mt-0.5 max-w-xl mx-auto">
-                      Drop or select MP3 / WAV / M4A files. Reads track metadata, matches genres, uploads audio to Firebase Storage, and publishes the playlist to Firestore.
+                      Drop or select MP3 / WAV / M4A files. Reads track metadata, matches genres, uploads audio to Firestore media storage, and publishes the playlist to Firestore.
                     </p>
                   </div>
 
@@ -1975,7 +1975,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                     </label>
                     {replacePlaylistOnBatchUpload && (
                       <p className="text-[10px] text-amber-300/90 text-center">
-                        Replaces the visible playlist only. Existing audio files remain in Firebase Storage.
+                        Replaces the visible playlist only. Existing audio files remain in Firestore media storage.
                       </p>
                     )}
                   </div>
@@ -2028,7 +2028,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                         </p>
                         <p className="text-[11px] text-slate-400">
                           {codeSyncResult?.syncedToCloud
-                            ? 'Playlist saved to Cloud Firestore. Audio files are stored in Firebase Storage.'
+                            ? 'Playlist saved to Cloud Firestore. Audio files are stored in Firestore media storage.'
                             : 'Changes are published to Cloud Firestore when you save. Copy the snippet only if you need a static code backup.'}
                         </p>
                       </div>
@@ -2263,7 +2263,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                       <Music className="w-4 h-4 text-[#1E90FF]" /> Smoky Zone Official Selection ({config.playlist.length} Tracks)
                     </h4>
                     <p className="text-[11px] text-slate-400">
-                      Pressing Save publishes your playlist to Cloud Firestore. Audio files are stored in Firebase Storage.
+                      Pressing Save publishes your playlist to Cloud Firestore. Audio files are stored in Firestore media storage.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
@@ -2539,7 +2539,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                       <Save className="w-4 h-4 text-[#1E90FF]" /> Save Playlist to Cloud
                     </span>
                     <p className="text-[11px] text-slate-400">
-                      Saves your playlist to Firestore; uploaded audio files are stored in Firebase Storage.
+                      Saves your playlist to Firestore; uploaded audio files are stored in Firestore media storage.
                     </p>
                   </div>
                   <button
