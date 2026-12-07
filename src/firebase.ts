@@ -1,5 +1,5 @@
 import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
-import { initializeAuth, getAuth, browserLocalPersistence, browserPopupRedirectResolver, Auth } from 'firebase/auth';
+import { getAuth, Auth } from 'firebase/auth';
 import { initializeFirestore, getFirestore, Firestore } from 'firebase/firestore';
 import { getStorage, FirebaseStorage } from 'firebase/storage';
 import defaultConfig from '../firebase-applet-config.json';
@@ -29,21 +29,10 @@ function createFirestoreInstance(firebaseApp: FirebaseApp): Firestore {
 
 const app: FirebaseApp = getApps().length === 0 ? initializeApp(resolvedConfig) : getApps()[0];
 const db: Firestore = createFirestoreInstance(app);
-// Initialize Auth with durable browser-local persistence before any app listeners
-// attach. Calling setPersistence() without awaiting it races the first auth-state
-// callback on mobile browsers and can make a successful sign-in appear signed out.
-let authInstance: Auth;
-try {
-  authInstance = initializeAuth(app, {
-    persistence: browserLocalPersistence,
-    // Required for signInWithPopup() and getRedirectResult() when Auth is manually initialized.
-    popupRedirectResolver: browserPopupRedirectResolver,
-  });
-} catch (error) {
-  // A hot-reloaded module may already have initialized Auth for this app.
-  authInstance = getAuth(app);
-}
-const auth: Auth = authInstance;
+// Use Firebase's standard browser Auth initialization. It configures the
+// supported persistence and popup/redirect resolver together, avoiding a
+// manually assembled dependency configuration on mobile browsers.
+const auth: Auth = getAuth(app);
 const storage: FirebaseStorage = resolvedConfig.storageBucket
   ? getStorage(app, `gs://${resolvedConfig.storageBucket}`)
   : getStorage(app);
