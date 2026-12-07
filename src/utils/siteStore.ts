@@ -1260,7 +1260,7 @@ export const getDefaultConfig = (): SiteConfig => {
         timestamp: new Date().toISOString(),
         title: 'Smoky Zone Music Catalog Finalized',
         details:
-          'Verified one bundled Gunna audio file. Other tracks remain available when independently uploaded audio sources are configured.',
+          'Restored the distinct 15-track catalogue. Each track keeps its own uploaded audio source when saved.',
         type: 'music',
       },
     ],
@@ -1296,24 +1296,34 @@ export const getStoredConfig = (): SiteConfig => {
     const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
     if (!raw) return getDefaultConfig();
     const parsed = JSON.parse(raw);
-    // The repository currently contains one unique audio file. Older catalogue
-    // entries incorrectly pointed several unrelated songs at that same Gunna file.
-    // Remove only those known placeholder paths, retain independently uploaded tracks,
-    // and insert the single verified repository asset once.
-    const bundledGunnaAudioPaths = new Set([
+    // Restore the distinct uploaded catalogue while preserving real Firebase or
+    // inline audio URLs already saved for matching track IDs on this device.
+    const legacyPlaceholderPaths = new Set([
       '/music/Gunna - on one tonight [Official Visualizer].mp3',
       '/music/gunna_on_one_tonight.mp3',
     ]);
-    const savedPlaylist = Array.isArray(parsed.playlist) ? parsed.playlist : [];
-    const independentlySourcedTracks = savedPlaylist.filter(
-      (track: MusicTrack) => !track.audioSrc || !bundledGunnaAudioPaths.has(track.audioSrc)
-    );
-    const activePlaylist = [
-      ...CELEBRITY_PLAYLIST,
-      ...independentlySourcedTracks.filter(
-        (track: MusicTrack) => !CELEBRITY_PLAYLIST.some((bundled) => bundled.id === track.id)
-      ),
-    ];
+    const savedPlaylist = Array.isArray(parsed.playlist) ? parsed.playlist as MusicTrack[] : [];
+    const savedById = new Map(savedPlaylist.map((track) => [track.id, track]));
+    const activePlaylist = CELEBRITY_PLAYLIST.map((track) => {
+      const saved = savedById.get(track.id);
+      const savedAudio = saved?.audioSrc;
+      const hasRealSavedAudio =
+        typeof savedAudio === 'string' &&
+        savedAudio.length > 0 &&
+        !legacyPlaceholderPaths.has(savedAudio) &&
+        !savedAudio.startsWith('/music/');
+      return {
+        ...track,
+        ...(hasRealSavedAudio ? { audioSrc: savedAudio } : {}),
+      };
+    });
+    const knownTrackIds = new Set(CELEBRITY_PLAYLIST.map((track) => track.id));
+    const customUploadedTracks = savedPlaylist.filter((track) => {
+      if (knownTrackIds.has(track.id)) return false;
+      const src = track.audioSrc || '';
+      return Boolean(src && !legacyPlaceholderPaths.has(src) && !src.startsWith('/music/'));
+    });
+    activePlaylist.push(...customUploadedTracks);
 
     const brandPhotos = {
       ...getDefaultConfig().brandPhotos,
