@@ -2,6 +2,7 @@ import {
   signOut,
   signInWithEmailAndPassword,
   sendEmailVerification,
+  sendPasswordResetEmail,
   onAuthStateChanged,
   signInWithRedirect,
   getRedirectResult,
@@ -419,6 +420,25 @@ export const resolveFirebaseUserIdentity = async (
 };
 
 // Firebase Email/Password sign-in for the approved Smoky Zone owner accounts.
+export const sendOwnerPasswordReset = async (email: string): Promise<void> => {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail || !isVerifiedOwnerEmail(normalizedEmail)) {
+    throw new Error('Enter the approved Smoky Zone owner email address.');
+  }
+  try {
+    await sendPasswordResetEmail(auth, normalizedEmail);
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code || '';
+    if (code === 'auth/user-not-found') {
+      throw new Error('No Firebase account was found for that email.');
+    }
+    if (code === 'auth/invalid-email') {
+      throw new Error('Enter a valid email address.');
+    }
+    throw err;
+  }
+};
+
 export const loginOwnerWithEmailPassword = async (email: string, password: string): Promise<User> => {
   const normalizedEmail = email.trim().toLowerCase();
   if (!isVerifiedOwnerEmail(normalizedEmail)) {
