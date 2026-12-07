@@ -1066,16 +1066,6 @@ export const CODE_SYNCED_FALLBACKS: Record<string, string> = {
   video_clip_clip_eastern: '/images/StockCake-Neon Dance Silhouette_1758587304.jpg',
   video_clip_clip_street_party: '/images/street_party.jpg',
   video_clip_clip_studio: '/images/StockCake-Neon Music Studio_1758587212.jpg',
-  'audio_track_track-1': '/music/Gunna - on one tonight [Official Visualizer].mp3',
-  'audio_track_track-2': '/music/Gunna - on one tonight [Official Visualizer].mp3',
-  'audio_track_track-3': '/music/Gunna - on one tonight [Official Visualizer].mp3',
-  'audio_track_track-4': '/music/gunna_on_one_tonight.mp3',
-  'audio_track_track-5': '/music/gunna_on_one_tonight.mp3',
-  'audio_track_track-6': '/music/gunna_on_one_tonight.mp3',
-  'audio_track_track-7': '/music/gunna_on_one_tonight.mp3',
-  'audio_track_track-8': '/music/gunna_on_one_tonight.mp3',
-  'audio_track_track-9': '/music/gunna_on_one_tonight.mp3',
-  'audio_track_track-10': '/music/gunna_on_one_tonight.mp3',
 };
 
 export const getMediaItem = async (key: string): Promise<string | null> => {
