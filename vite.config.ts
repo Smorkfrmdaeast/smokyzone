@@ -6,6 +6,11 @@ import tailwindcss from '@tailwindcss/vite';
 // introduced circular chunks. Isolate React itself to reduce the initial app chunk.
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Firebase Auth validates SDK object identity at runtime. Force every
+  // firebase subpath to resolve through one package instance in the bundle.
+  resolve: {
+    dedupe: ['firebase'],
+  },
   server: {
     host: '0.0.0.0',
     port: 3000,
