@@ -1,5 +1,5 @@
 import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
-import { getAuth, Auth } from 'firebase/auth';
+import { getAuth, Auth, GoogleAuthProvider, signInWithPopup, UserCredential } from 'firebase/auth';
 import { initializeFirestore, getFirestore, Firestore } from 'firebase/firestore';
 import { getStorage, FirebaseStorage } from 'firebase/storage';
 import defaultConfig from '../firebase-applet-config.json';
@@ -36,6 +36,16 @@ const auth: Auth = getAuth(app);
 const storage: FirebaseStorage = resolvedConfig.storageBucket
   ? getStorage(app, `gs://${resolvedConfig.storageBucket}`)
   : getStorage(app);
+
+// Keep the Google provider and popup call in the same Firebase Auth module
+// instance as getAuth(). This avoids cross-instance provider validation errors.
+export const signInWithGooglePopup = async (): Promise<UserCredential> => {
+  const provider = new GoogleAuthProvider();
+  provider.addScope('email');
+  provider.addScope('profile');
+  provider.setCustomParameters({ prompt: 'select_account' });
+  return signInWithPopup(auth, provider);
+};
 
 export { app, db, auth, storage, resolvedConfig as firebaseConfig };
 export default app;
