@@ -142,6 +142,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     error?: string;
   } | null>(null);
   const [batchUploadStatus, setBatchUploadStatus] = useState<string | null>(null);
+  const [replacePlaylistOnBatchUpload, setReplacePlaylistOnBatchUpload] = useState(false);
 
   // Track editing state
   const [editingTrackId, setEditingTrackId] = useState<string | null>(null);
@@ -576,7 +577,9 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
 
       const updated: SiteConfig = {
         ...config,
-        playlist: [...processedTracks, ...config.playlist],
+        playlist: replacePlaylistOnBatchUpload
+          ? processedTracks
+          : [...processedTracks, ...config.playlist],
       };
       setConfig(updated);
       saveStoredConfig(updated);
@@ -590,7 +593,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       const genresLoaded = Array.from(new Set(processedTracks.map((t) => t.genre))).join(', ');
       addActivityLog(
         `Fast Batch Upload (${processedTracks.length} Songs)`,
-        `Added ${processedTracks.map((t) => `"${t.title}" [${t.genre}]`).join(', ')} (${allCloudSynced ? 'Firebase Storage' : 'Local Cache Only'}).`,
+        `${replacePlaylistOnBatchUpload ? 'Replaced the visible playlist with' : 'Added'} ${processedTracks.map((t) => `"${t.title}" [${t.genre}]`).join(', ')} (${allCloudSynced ? 'Firebase Storage' : 'Local Cache Only'}).`,
         'music'
       );
 
@@ -602,7 +605,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
         );
       } else if (syncRes && 'syncedToCloud' in syncRes && syncRes.syncedToCloud) {
         showToast(
-          `✓ ${processedTracks.length} song${processedTracks.length > 1 ? 's' : ''} uploaded to Firebase Storage (${genresLoaded}) & saved to Firestore!`
+          `✓ ${processedTracks.length} song${processedTracks.length > 1 ? 's' : ''} ${replacePlaylistOnBatchUpload ? 'replaced the visible playlist' : 'added to the playlist'}, uploaded to Firebase Storage (${genresLoaded}) & saved to Firestore!`
         );
       } else {
         showToast(
@@ -616,6 +619,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       showToast(err instanceof Error ? err.message : 'Some audio files failed to process. Please try MP3/WAV/M4A files.', 'error');
     } finally {
       setIsUploading(false);
+      setReplacePlaylistOnBatchUpload(false);
     }
   };
 
@@ -1976,6 +1980,23 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                     </div>
                   )}
 
+                  <div className="flex flex-col items-center gap-2 pt-1">
+                    <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={replacePlaylistOnBatchUpload}
+                        onChange={(e) => setReplacePlaylistOnBatchUpload(e.target.checked)}
+                        disabled={isUploading}
+                        className="accent-[#1E90FF]"
+                      />
+                      <span>Replace current playlist with selected files</span>
+                    </label>
+                    {replacePlaylistOnBatchUpload && (
+                      <p className="text-[10px] text-amber-300/90 text-center">
+                        Replaces the visible playlist only. Existing audio files remain in Firebase Storage.
+                      </p>
+                    )}
+                  </div>
                   <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                     <label className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#1E90FF] to-blue-600 hover:brightness-110 text-white text-xs font-bold uppercase tracking-wider cursor-pointer shadow-lg shadow-[#1E90FF]/30 flex items-center gap-2 transition-all active:scale-95">
                       <input
