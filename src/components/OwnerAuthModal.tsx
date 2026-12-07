@@ -19,6 +19,7 @@ import {
   setupOwnerPasscode,
   loginOwnerWithPasscode,
   loginOwnerWithEmailPassword,
+  sendOwnerPasswordReset,
   getRateLimitStatus,
 } from '../utils/authManager';
 import {
@@ -104,6 +105,21 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
   }, [rateLimitSeconds]);
 
   if (!isOpen) return null;
+
+  const handleForgotPassword = async () => {
+    if (isLoading || isGoogleLoading) return;
+    setErrorMsg('');
+    setSuccessMsg('');
+    setIsLoading(true);
+    try {
+      await sendOwnerPasswordReset(email);
+      setSuccessMsg('Password reset email sent. Check your inbox and spam folder, then follow the secure Firebase link.');
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not send the password reset email.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleEmailPasswordSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -270,6 +286,14 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
               {isLoading ? 'Verifying Firebase account…' : 'Sign in with Email & Password'}
             </button>
           </form>
+          <button
+            type="button"
+            onClick={handleForgotPassword}
+            disabled={isLoading || isGoogleLoading}
+            className="w-full text-right text-xs text-[#60A5FA] hover:text-white disabled:opacity-50"
+          >
+            Forgot password? Send reset link
+          </button>
           <p className="text-[11px] text-slate-400 leading-relaxed">
             Authenticates directly with Firebase for cloud Firestore and Storage access.
           </p>
