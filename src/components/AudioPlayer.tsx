@@ -55,6 +55,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   });
   const [currentTrackIndex, setCurrentTrackIndex] = useState<number>(getInitialIndex);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [audioNotice, setAudioNotice] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [volume, setVolume] = useState<number>(0.85);
   const [barHeights, setBarHeights] = useState<number[]>([12, 18, 25, 40, 20, 15, 30, 25, 18, 12, 10, 8]);
@@ -390,7 +391,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     });
   }, [ensureAudioContext, startVisualizer, updateMediaSession]);
 
-  // Resolve audio source for a given track (checks IndexedDB/Firestore upload, valid track.audioSrc, then fallback)
+  // Resolve only the real audio assigned to this track. Never substitute another song.
   const resolveAudioSrc = useCallback(async (track: MusicTrack): Promise<string> => {
     try {
       const custom = await getMediaItem(`audio_track_${track.id}`);
@@ -417,8 +418,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
         // ignore
       }
     }
-    // Fallback real track to ensure continuous music with ZERO synthetic hypnotic noise
-    return '/music/gunna_on_one_tonight.mp3';
+    return '';
   }, []);
 
   // Start continuous audio playback or resume current track from exact paused timestamp
@@ -469,6 +469,14 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     // Load fresh track source
     const resolvedSrc = await resolveAudioSrc(track);
     if (!audioRef.current) return;
+    if (!resolvedSrc) {
+      setAudioNotice("This track's audio file is not bundled yet. Add its original audio file in Owner Studio.");
+      setIsPlaying(false);
+      stopVisualizer();
+      updateMediaSession(track, false);
+      return;
+    }
+    setAudioNotice(null);
 
     await ensureAudioContext(resolvedSrc);
 
@@ -1093,6 +1101,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
             <p className="text-xs text-slate-400 font-mono truncate">
               {currentTrack.artist} · <span className="text-slate-300">{currentTrack.energyVibe}</span>
             </p>
+            {audioNotice && <p role="status" className="mt-1 text-[10px] text-amber-300 font-mono">{audioNotice}</p>}
           </div>
         </div>
 
@@ -1422,8 +1431,11 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
         onTimeUpdate={handleTimeUpdate}
         onError={() => {
           if (!loadedSrcRef.current) return;
-          console.warn('Track audio source error, gracefully advancing...');
-          handleNext();
+          console.warn('Track audio source could not be loaded:', loadedSrcRef.current);
+          setAudioNotice('Audio file could not be loaded. Check that this track has a valid bundled file.');
+          setIsPlaying(false);
+          stopVisualizer();
+          updateMediaSession(currentTrackRef.current, false);
         }}
       />
     </div>
