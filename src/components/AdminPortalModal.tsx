@@ -1897,7 +1897,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                       <label className="py-2 px-1.5 sm:px-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[10px] sm:text-[11px] font-semibold text-center cursor-pointer transition-colors block truncate">
                         <input
                           type="file"
-                          accept="audio/*"
+                          accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.webm"
                           onChange={(e) => {
                             const file = e.target.files?.[0];
                             if (file) handleClipMediaUpload(clip.id, file, false);
