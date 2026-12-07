@@ -1,7 +1,7 @@
 // Smoky Zone Audio & App Service Worker
 // Provides offline asset caching, background audio synchronization, and cross-tab command routing.
 
-const CACHE_NAME = 'smokyzone-cache-v1';
+const CACHE_NAME = 'smokyzone-cache-v2';
 const AUDIO_CACHE_NAME = 'smokyzone-audio-cache-v1';
 
 const STATIC_ASSETS = [
