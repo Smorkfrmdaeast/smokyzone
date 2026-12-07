@@ -938,22 +938,113 @@ export const setMediaItem = async (
     })
   );
 
-  // 4. Firebase Spark cannot accept Cloud Storage uploads. Keep the verified
-  // media in this browser's IndexedDB and never report a failed cloud upload
-  // as if it were a published site asset. Shared media must be bundled under
-  // /public and deployed with the existing Vercel project.
-  const warning =
-    'Saved on this device only. Firebase Storage uploads are unavailable on the Spark plan. To publish this media for all visitors, bundle it under /public/media and deploy the existing Smoky Zone site.';
-  updateCloudSyncState({
-    status: 'idle',
-    storageStatus: 'idle',
-    activeItem: label,
-    integrityStatus: 'verified',
-    error: warning,
-  });
-  return { cloudSynced: false, localUrl: localCacheValue, warning };
+  // 4. Publish to the existing Firestore database. Cloud Storage is not used.
+  // Each chunk stays well below Firestore's 1 MiB document limit. The metadata
+  // document is written last, so readers never see an incomplete upload.
+  if (!hasFirebaseGoogleOwnerSession()) {
+    const warning = 'Saved on this device only. Sign in with the verified owner Google account to publish it to all visitors.';
+    updateCloudSyncState({
+      status: 'idle',
+      storageStatus: 'idle',
+      activeItem: label,
+      integrityStatus: 'verified',
+      error: warning,
+    });
+    return { cloudSynced: false, localUrl: localCacheValue, warning };
+  }
 
+  try {
+    const mediaBlob =
+      typeof dataUrlOrFileOrBlob === 'string'
+        ? dataUrlToBlob(dataUrlOrFileOrBlob, resolvedMime)
+        : dataUrlOrFileOrBlob;
+    const category = inferMediaCategory(sanitizedKey, resolvedMime);
+    const maxBytes = category === 'videos' ? 8 * 1024 * 1024
+      : category === 'audio' ? 12 * 1024 * 1024
+      : 2 * 1024 * 1024;
+    if (mediaBlob.size > maxBytes) {
+      const limitLabel = category === 'videos' ? '8 MB video' : category === 'audio' ? '12 MB audio' : '2 MB image';
+      throw new Error(`This file is too large for Firestore Spark storage. Maximum supported size: ${limitLabel}.`);
+    }
 
+    const CHUNK_CHARS = 380_000;
+    const chunks: string[] = [];
+    for (let offset = 0; offset < localCacheValue.length; offset += CHUNK_CHARS) {
+      chunks.push(localCacheValue.slice(offset, offset + CHUNK_CHARS));
+    }
+    const mediaCollection = 'media_items';
+    const parentRef = doc(db, mediaCollection, sanitizedKey);
+    const previous = await getDoc(parentRef);
+    const previousCount = previous.exists() && previous.data()?.isChunked === true
+      ? Number(previous.data()?.chunkCount || 0)
+      : 0;
+
+    updateCloudSyncState({
+      status: 'syncing',
+      storageStatus: 'uploading',
+      activeItem: `Publishing ${label} to Firestore`,
+      integrityStatus: 'verified',
+      error: null,
+    });
+
+    for (let start = 0; start < chunks.length; start += 4) {
+      const group = chunks.slice(start, start + 4);
+      await Promise.all(group.map((chunk, index) =>
+        setDoc(doc(db, mediaCollection, `${sanitizedKey}_chunk_${start + index}`), {
+          data: chunk,
+          chunkIndex: start + index,
+          contentType: resolvedMime,
+          updatedAt: new Date().toISOString(),
+        })
+      ));
+      if (onProgress) onProgress(Math.round(((start + group.length) / chunks.length) * 100));
+    }
+
+    // Publish the pointer only after every chunk has been written.
+    await setDoc(parentRef, {
+      isChunked: true,
+      chunkCount: chunks.length,
+      contentType: resolvedMime,
+      sizeBytes: mediaBlob.size,
+      category,
+      downloadUrl: sanitizedKey,
+      updatedAt: new Date().toISOString(),
+    });
+
+    // Remove obsolete tail chunks if this upload replaced a larger file.
+    if (previousCount > chunks.length) {
+      await Promise.all(
+        Array.from({ length: previousCount - chunks.length }, (_, i) =>
+          deleteDoc(doc(db, mediaCollection, `${sanitizedKey}_chunk_${chunks.length + i}`))
+        )
+      );
+    }
+
+    updateCloudSyncState({
+      status: 'synced',
+      storageStatus: 'ready',
+      activeItem: label,
+      lastSyncedAt: new Date().toISOString(),
+      integrityStatus: 'verified',
+      error: null,
+    });
+    return {
+      cloudSynced: true,
+      localUrl: localCacheValue,
+      downloadUrl: sanitizedKey,
+      storagePath: `firestore://media_items/${sanitizedKey}`,
+    };
+  } catch (err) {
+    const warning = err instanceof Error ? err.message : String(err);
+    updateCloudSyncState({
+      status: 'error',
+      storageStatus: 'error',
+      activeItem: label,
+      integrityStatus: 'verified',
+      error: warning,
+    });
+    throw new Error(`Firestore media upload failed: ${warning}`);
+  }
 };
 
 // Authoritative In-Code Media Map: Ensures all uploaded videos, photos, and music
