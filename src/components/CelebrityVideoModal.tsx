@@ -266,7 +266,7 @@ export const CelebrityVideoModal: React.FC<CelebrityVideoModalProps> = ({
             <div className="absolute top-4 left-4 z-10 flex items-center gap-2">
               <span className="px-3 py-1 rounded-full bg-red-600/90 text-white text-[11px] font-mono tracking-wider flex items-center gap-1.5 uppercase font-bold shadow-lg">
                 <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                Live Clip
+                {customVideoSrc ? 'Uploaded Clip' : 'Preview Only'}
               </span>
               <span className="px-2.5 py-1 rounded-full bg-black/60 text-[#1E90FF] text-[11px] font-mono border border-white/10 backdrop-blur-sm">
                 {clip.tag}
@@ -315,7 +315,7 @@ export const CelebrityVideoModal: React.FC<CelebrityVideoModalProps> = ({
                       ? 'Video Audio'
                       : customAudioSrc
                       ? 'Clip Sound'
-                      : 'Authentic Synth Vibe'}
+                      : 'No audio uploaded'}
                   </span>
                   <button
                     onClick={toggleMute}
@@ -324,7 +324,7 @@ export const CelebrityVideoModal: React.FC<CelebrityVideoModalProps> = ({
                   >
                     {isMuted ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4" />}
                   </button>
-                  <span className="text-[11px] text-[#1E90FF]">1080p HD</span>
+                  <span className="text-[11px] text-[#1E90FF]">{customVideoSrc ? '1080p HD' : 'UPLOAD REQUIRED'}</span>
                 </div>
               </div>
             </div>
@@ -338,7 +338,7 @@ export const CelebrityVideoModal: React.FC<CelebrityVideoModalProps> = ({
               <div className="flex items-center gap-2 text-xs font-mono text-[#1E90FF] mb-1">
                 <Flame className="w-4 h-4 text-[#1E90FF]" />
                 <span className="uppercase">{clip.artistOrTopic}</span>
-                <span className="text-slate-400">· {clip.views}</span>
+                <span className="text-slate-400">· {customVideoSrc ? clip.views : 'CLIP PENDING'}</span>
               </div>
               <h3 className="text-xl sm:text-2xl font-black text-white font-['Outfit',sans-serif] leading-tight">
                 {clip.title}
@@ -351,6 +351,11 @@ export const CelebrityVideoModal: React.FC<CelebrityVideoModalProps> = ({
             <p className="text-xs sm:text-sm text-slate-400 leading-relaxed border-t border-white/10 pt-3">
               {clip.description}
             </p>
+            {!customVideoSrc && (
+              <div className="rounded-xl border border-[#1E90FF]/30 bg-[#1E90FF]/10 px-3 py-2.5 text-xs text-slate-300">
+                This is a visual placeholder, not an uploaded video. Add the real clip in Admin Studio to enable video playback and sound.
+              </div>
+            )}
 
             {/* Social link */}
             <div className="pt-2">
