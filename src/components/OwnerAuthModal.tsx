@@ -18,7 +18,6 @@ import {
   hasOwnerPasscodeConfigured,
   setupOwnerPasscode,
   loginOwnerWithPasscode,
-  loginOwnerWithGoogle,
   loginOwnerWithEmailPassword,
   getRateLimitStatus,
 } from '../utils/authManager';
@@ -123,30 +122,6 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
     }
   };
 
-  const handleGoogleSignIn = async () => {
-    if (isLoading || isGoogleLoading) return;
-    setErrorMsg('');
-    setUnauthorizedHost(null);
-    setSuccessMsg('');
-    setIsGoogleLoading(true);
-
-    try {
-      await loginOwnerWithGoogle({ forceAccountChooser: true });
-      setSuccessMsg('Approved Google account verified. Checking Cloud Firestore & Storage access…');
-      onSuccessRef.current();
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Google sign-in failed.';
-      setErrorMsg(msg);
-      if (msg.includes('auth/unauthorized-domain') && typeof window !== 'undefined') {
-        setUnauthorizedHost(window.location.hostname);
-        setShowPasscodePanel(true);
-      } else if (msg.includes('popup-blocked')) {
-        setShowPasscodePanel(true);
-      }
-    } finally {
-      setIsGoogleLoading(false);
-    }
-  };
 
   const handlePasscodeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -211,7 +186,7 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
         </h3>
 
         <p className="text-sm text-slate-300 leading-relaxed mb-5">
-          Sign in with your verified Google account to unlock Owner Studio with live Cloud Firestore &amp; Firebase Storage sync.
+          Sign in with your Firebase owner email and password to unlock Owner Studio with cloud access.
         </p>
 
         {/* Feedback Banners */}
@@ -298,14 +273,6 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
           <p className="text-[11px] text-slate-400 leading-relaxed">
             Authenticates directly with Firebase for cloud Firestore and Storage access.
           </p>
-          <button
-            type="button"
-            onClick={handleGoogleSignIn}
-            disabled={isGoogleLoading || isLoading}
-            className="w-full min-h-[42px] py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 disabled:opacity-60 text-slate-200 text-xs font-semibold"
-          >
-            {isGoogleLoading ? 'Connecting Google Account…' : 'Use Google sign-in instead'}
-          </button>
         </div>
 
         {/* Secondary Local Passcode Fallback */}
@@ -326,12 +293,12 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
               {rateLimitSeconds > 0 && (
                 <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-300 text-xs flex items-center gap-2 font-mono">
                   <Clock className="w-4 h-4 flex-shrink-0" />
-                  <span>Passcode locked. Wait {rateLimitSeconds}s or use Google Sign-In above.</span>
+                  <span>Passcode locked. Wait {rateLimitSeconds}s before trying again.</span>
                 </div>
               )}
 
               <p className="text-[11px] text-amber-300/90 leading-relaxed bg-amber-950/30 border border-amber-500/25 rounded-lg p-2.5">
-                Note: Local passcode unlocks editing on this browser only. Firebase security rules require Google Sign-In above to publish to Cloud Firestore or Storage.
+                Note: Local passcode works only in this browser and cannot publish to Firebase. Use the Firebase Email/Password form above for cloud access.
               </p>
 
               <form onSubmit={handlePasscodeSubmit} className="space-y-3">
