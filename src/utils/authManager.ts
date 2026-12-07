@@ -417,14 +417,6 @@ export const resolveFirebaseUserIdentity = async (
 
 // Google Sign-In restricted to the two explicitly approved owner accounts.
 export const loginOwnerWithGoogle = async (options?: { forceAccountChooser?: boolean }): Promise<User> => {
-  if (typeof auth.authStateReady === 'function') {
-    await auth.authStateReady().catch(() => {});
-  }
-
-  if (auth.currentUser && !getUserPrimaryEmail(auth.currentUser)) {
-    await resolveFirebaseUserIdentity(auth.currentUser);
-  }
-
   const existingEmail = getUserPrimaryEmail(auth.currentUser);
   if (
     !options?.forceAccountChooser &&
@@ -455,12 +447,9 @@ export const loginOwnerWithGoogle = async (options?: { forceAccountChooser?: boo
 
   isSignInFlowActive = true;
   try {
-    // If a non-owner Google account was cached in Firebase Auth, clear it before switching
-    if (auth.currentUser && (!existingEmail || !isVerifiedOwnerEmail(existingEmail))) {
-      clearUidIdentityCache(auth.currentUser.uid);
-      await signOut(auth).catch(() => {});
-    }
-
+    // Start the popup immediately in the click gesture. Awaiting auth-state
+    // checks or signOut here can consume the browser's transient user activation,
+    // causing mobile Chrome to open a broken/null auth window.
     const provider = new GoogleAuthProvider();
     provider.addScope('email');
     provider.addScope('profile');
