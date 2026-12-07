@@ -502,121 +502,103 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     const files = Array.from(fileList).filter(
       (f) =>
         f.type.startsWith('audio/') ||
-        /\.(mp3|wav|m4a|aac|ogg|flac|webm)$/i.test(f.name)
+        /\\.(mp3|wav|m4a|aac|ogg|flac|webm)$/i.test(f.name)
     );
     if (files.length === 0) {
-      showToast('Please drop or select valid MP3, WAV, M4A, or AAC audio files.', 'error');
+      showToast('Please select the original Smoky Zone audio files.', 'error');
+      return;
+    }
+
+    // Curated upload pack filenames start with track-1_ through track-14_.
+    // Match each file to its existing canonical playlist ID; never create random
+    // track IDs or let filename metadata replace the curated artist/title.
+    const mappedFiles = files.map((file) => {
+      const match = file.name.match(/^track-(\\d+)_/i);
+      const trackId = match ? `track-${Number(match[1])}` : '';
+      const track = config.playlist.find((item) => item.id === trackId);
+      return { file, trackId, track };
+    });
+
+    const unmatched = mappedFiles.filter((item) => !item.track);
+    if (unmatched.length > 0) {
+      showToast(
+        `Unmatched file(s): ${unmatched.map((item) => item.file.name).join(', ')}. Use the numbered Smoky Zone music pack.`,
+        'error'
+      );
+      return;
+    }
+    const duplicateIds = mappedFiles.map((item) => item.trackId).filter(
+      (id, index, all) => all.indexOf(id) !== index
+    );
+    if (duplicateIds.length > 0) {
+      showToast(`Duplicate track file selected: ${duplicateIds.join(', ')}.`, 'error');
       return;
     }
 
     setIsUploading(true);
-    setUploadProgress(15);
-    setBatchUploadStatus(`Analyzing ${files.length} audio file${files.length > 1 ? 's' : ''} & loading best genres...`);
+    setUploadProgress(5);
+    setBatchUploadStatus(`Uploading ${mappedFiles.length} original tracks to existing Firebase Storage...`);
 
     try {
-      const baseTime = Date.now();
-      const albumArtPool = [
-        '/images/StockCake-Neon Music Studio_1758587212.jpg',
-        '/images/celebrity_smork.jpg',
-        '/images/drill_culture.jpg',
-        '/images/street_party.jpg',
-      ];
+      const updatedPlaylist = [...config.playlist];
+      let uploaded = 0;
 
-      let allCloudSynced = true;
-      let lastCloudWarning: string | undefined;
+      // Upload sequentially to avoid overwhelming mobile data and Storage.
+      for (const item of mappedFiles) {
+        const track = item.track!;
+        setBatchUploadStatus(`Uploading ${uploaded + 1}/${mappedFiles.length}: ${track.artist} — ${track.title}`);
+        const result = await uploadAudioTrackToStorage(track.id, item.file, (pct) => {
+          const overall = Math.round(((uploaded + pct / 100) / mappedFiles.length) * 90);
+          setUploadProgress(Math.max(5, Math.min(90, overall)));
+        });
+        if (!result.cloudSynced || !result.downloadUrl) {
+          throw new Error(
+            result.warning || `Firebase Storage did not confirm upload for ${track.title}. No substitute audio was assigned.`
+          );
+        }
 
-      const processedTracks = await Promise.all(
-        files.map(async (file, idx) => {
-          const objUrl = URL.createObjectURL(file);
-          try {
-            const [meta, base64] = await Promise.all([
-              extractAudioMetadataFromFile(file, objUrl),
-              fileToBase64(file),
-            ]);
+        const index = updatedPlaylist.findIndex((entry) => entry.id === track.id);
+        if (index < 0) throw new Error(`Playlist entry disappeared for ${track.id}.`);
+        updatedPlaylist[index] = { ...updatedPlaylist[index], audioSrc: result.downloadUrl };
+        uploaded += 1;
 
-            const trackId = `track_${baseTime}_${idx}_${Math.random().toString(36).slice(2, 6)}`;
-            const uploadRes = await uploadAudioTrackToStorage(trackId, file, (pct) => {
-              setUploadProgress(Math.max(20, Math.min(90, pct)));
-            });
-            if (!uploadRes.cloudSynced) {
-              allCloudSynced = false;
-              lastCloudWarning = uploadRes.warning;
-            }
+        window.dispatchEvent(
+          new CustomEvent('smokyzone_media_change', {
+            detail: { key: `audio_track_${track.id}`, data: result.downloadUrl, verified: true },
+          })
+        );
+        setUploadProgress(Math.round((uploaded / mappedFiles.length) * 90));
+      }
 
-
-            window.dispatchEvent(
-              new CustomEvent('smokyzone_media_change', {
-                detail: { key: `audio_track_${trackId}`, data: uploadRes.downloadUrl || base64, verified: true },
-              })
-            );
-
-            const track: MusicTrack = {
-              id: trackId,
-              title: meta.title,
-              artist: meta.artist,
-              genre: meta.genre,
-              duration: meta.duration,
-              audioSrc: uploadRes.downloadUrl || `audio_track_${trackId}`,
-              albumArt: albumArtPool[idx % albumArtPool.length],
-              energyVibe: meta.energyVibe,
-              tag: meta.tag || 'Exclusive',
-            };
-            return track;
-          } finally {
-            try {
-              URL.revokeObjectURL(objUrl);
-            } catch {
-              // ignore
-            }
-          }
-        })
-      );
-
-      setUploadProgress(75);
-      setBatchUploadStatus('Saving playlist & syncing references...');
-
-      const updated: SiteConfig = {
-        ...config,
-        playlist: replacePlaylistOnBatchUpload
-          ? processedTracks
-          : [...processedTracks, ...config.playlist],
-      };
+      setBatchUploadStatus('Saving the correct audio links to the existing playlist...');
+      const updated: SiteConfig = { ...config, playlist: updatedPlaylist };
       setConfig(updated);
       saveStoredConfig(updated);
-
       const syncRes = await runCodeSync(updated);
 
       setUploadProgress(100);
       setBatchUploadStatus(null);
       setTimeout(() => setUploadProgress(null), 600);
 
-      const genresLoaded = Array.from(new Set(processedTracks.map((t) => t.genre))).join(', ');
-      addActivityLog(
-        `Fast Batch Upload (${processedTracks.length} Songs)`,
-        `${replacePlaylistOnBatchUpload ? 'Replaced the visible playlist with' : 'Added'} ${processedTracks.map((t) => `"${t.title}" [${t.genre}]`).join(', ')} (${allCloudSynced ? 'Firebase Storage' : 'Local Cache Only'}).`,
-        'music'
-      );
-
-      if (!allCloudSynced) {
-        showToast(
-          lastCloudWarning ||
-            `Saved locally only. Verify Google Sign-In (${OWNER_EMAIL_DISPLAY}) or deploy storage.rules to upload audio to Firebase Storage.`,
-          'error'
-        );
-      } else if (syncRes && 'syncedToCloud' in syncRes && syncRes.syncedToCloud) {
-        showToast(
-          `✓ ${processedTracks.length} song${processedTracks.length > 1 ? 's' : ''} ${replacePlaylistOnBatchUpload ? 'replaced the visible playlist' : 'added to the playlist'}, uploaded to Firebase Storage (${genresLoaded}) & saved to Firestore!`
-        );
+      if (syncRes && 'syncedToCloud' in syncRes && syncRes.syncedToCloud) {
+        showToast(`✓ ${uploaded} original tracks uploaded and matched to their correct playlist entries in Firebase.`);
       } else {
         showToast(
-          `✓ Songs uploaded to Firebase Storage, but the playlist could not be confirmed in Firestore: ${syncRes && 'error' in syncRes ? syncRes.error : 'Unknown sync error'}`
+          syncRes && 'error' in syncRes
+            ? `Audio files uploaded, but Firestore playlist sync needs attention: ${syncRes.error}`
+            : 'Audio files uploaded, but playlist sync could not be confirmed.',
+          'error'
         );
       }
+      addActivityLog(
+        `Original Music Batch Upload (${uploaded} tracks)`,
+        `Uploaded original audio files and matched them to their existing canonical track IDs.`,
+        'music'
+      );
     } catch (err) {
-      console.error('Batch upload error:', err);
       setBatchUploadStatus(null);
       setUploadProgress(null);
-      showToast(err instanceof Error ? err.message : 'Some audio files failed to process. Please try MP3/WAV/M4A files.', 'error');
+      showToast(err instanceof Error ? err.message : 'Original music upload failed. No different track was assigned.', 'error');
     } finally {
       setIsUploading(false);
       setReplacePlaylistOnBatchUpload(false);
