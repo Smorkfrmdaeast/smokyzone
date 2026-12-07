@@ -1181,9 +1181,18 @@ export const removeMediaItem = async (key: string): Promise<void> => {
     try {
       const docRef = doc(db, 'media_items', sanitizedKey);
       const existingSnap = await getDoc(docRef);
-      const storagePath = existingSnap.exists() ? (existingSnap.data()?.storagePath as string | undefined) : undefined;
+      const existingData = existingSnap.exists() ? existingSnap.data() : null;
+      const storagePath = existingData?.storagePath as string | undefined;
       if (storagePath) {
         await deleteObject(ref(storage, storagePath)).catch(() => {});
+      }
+      const chunkCount = existingData?.isChunked === true ? Number(existingData.chunkCount || 0) : 0;
+      if (chunkCount > 0 && chunkCount <= 100) {
+        await Promise.all(
+          Array.from({ length: chunkCount }, (_, i) =>
+            deleteDoc(doc(db, 'media_items', `${sanitizedKey}_chunk_${i}`))
+          )
+        );
       }
       await deleteDoc(docRef);
     } catch (err) {
