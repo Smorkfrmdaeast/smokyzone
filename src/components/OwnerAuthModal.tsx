@@ -19,6 +19,7 @@ import {
   setupOwnerPasscode,
   loginOwnerWithPasscode,
   loginOwnerWithGoogle,
+  loginOwnerWithEmailPassword,
   getRateLimitStatus,
 } from '../utils/authManager';
 import {
@@ -104,6 +105,23 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
   }, [rateLimitSeconds]);
 
   if (!isOpen) return null;
+
+  const handleEmailPasswordSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isLoading || isGoogleLoading) return;
+    setErrorMsg('');
+    setSuccessMsg('');
+    setIsLoading(true);
+    try {
+      await loginOwnerWithEmailPassword(email, passcode);
+      setSuccessMsg('Firebase account verified. Opening Owner Studio...');
+      onSuccessRef.current();
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Firebase sign-in failed.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleGoogleSignIn = async () => {
     if (isLoading || isGoogleLoading) return;
@@ -230,27 +248,64 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
           </div>
         )}
 
-        {/* Primary Cloud-Verified Google Login */}
+        {/* Primary Firebase Email/Password Login */}
         <div className="p-4 rounded-xl bg-[#050811] border border-[#1E90FF]/35 space-y-3 mb-4">
           <div className="flex items-center gap-2 text-[11px] font-mono text-emerald-400 uppercase tracking-wider">
             <Cloud className="w-3.5 h-3.5" />
-            <span>Full Cloud Firestore &amp; Storage Access</span>
+            <span>Firebase Cloud Owner Access</span>
           </div>
+          <form onSubmit={handleEmailPasswordSignIn} className="space-y-3">
+            <div>
+              <label htmlFor="firebase-owner-email" className="block text-[11px] font-mono text-slate-400 uppercase mb-1.5">Owner Email</label>
+              <input
+                id="firebase-owner-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="username"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#091124] border border-white/10 text-white text-sm focus:border-[#1E90FF] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label htmlFor="firebase-owner-password" className="block text-[11px] font-mono text-slate-400 uppercase mb-1.5">Firebase Account Password</label>
+              <input
+                id="firebase-owner-password"
+                type={showPasscode ? 'text' : 'password'}
+                value={passcode}
+                onChange={(e) => setPasscode(e.target.value)}
+                required
+                autoComplete="current-password"
+                placeholder="Enter your Firebase password"
+                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#091124] border border-white/10 text-white text-sm focus:border-[#1E90FF] focus:outline-none"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowPasscode((prev) => !prev)}
+              className="text-[11px] text-slate-400 hover:text-white"
+            >
+              {showPasscode ? 'Hide password' : 'Show password'}
+            </button>
+            <button
+              type="submit"
+              disabled={isLoading || isGoogleLoading}
+              className="w-full min-h-[46px] py-3 px-4 rounded-xl bg-[#1E90FF] hover:bg-[#1873cc] disabled:opacity-60 text-white text-sm font-semibold transition-all shadow-lg shadow-[#1E90FF]/25"
+            >
+              {isLoading ? 'Verifying Firebase account…' : 'Sign in with Email & Password'}
+            </button>
+          </form>
+          <p className="text-[11px] text-slate-400 leading-relaxed">
+            Authenticates directly with Firebase for cloud Firestore and Storage access.
+          </p>
           <button
             type="button"
             onClick={handleGoogleSignIn}
             disabled={isGoogleLoading || isLoading}
-            className="w-full min-h-[46px] py-3 px-4 rounded-xl bg-[#1E90FF] hover:bg-[#1873cc] disabled:opacity-60 text-white text-sm font-semibold transition-all shadow-lg shadow-[#1E90FF]/25 cursor-pointer active:scale-[0.99] flex items-center justify-center gap-2"
+            className="w-full min-h-[42px] py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 disabled:opacity-60 text-slate-200 text-xs font-semibold"
           >
-            <span>
-              {isGoogleLoading
-                ? 'Connecting Google Account...'
-                : 'Continue with Google (either approved account)'}
-            </span>
+            {isGoogleLoading ? 'Connecting Google Account…' : 'Use Google sign-in instead'}
           </button>
-          <p className="text-[11px] text-slate-400 leading-relaxed">
-            Recommended: authenticates directly to Firebase so audio uploads, photos, and edits save across all devices immediately.
-          </p>
         </div>
 
         {/* Secondary Local Passcode Fallback */}
