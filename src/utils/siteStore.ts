@@ -829,8 +829,21 @@ export const uploadAudioTrackToStorage = async (
 ): Promise<MediaUploadResult> => {
   const sanitizedKey = `audio_track_${trackId.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
   const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_') || `${trackId}.mp3`;
+  const extension = cleanName.split('.').pop()?.toLowerCase();
+  const audioMimeByExtension: Record<string, string> = {
+    mp3: 'audio/mpeg',
+    m4a: 'audio/mp4',
+    aac: 'audio/aac',
+    wav: 'audio/wav',
+    ogg: 'audio/ogg',
+    flac: 'audio/flac',
+    webm: 'audio/webm',
+  };
+  const contentType =
+    (extension && audioMimeByExtension[extension]) ||
+    (file.type.startsWith('audio/') ? file.type : 'audio/mpeg');
   const storagePath = `audio/${trackId.replace(/[^a-zA-Z0-9_-]/g, '_')}_${cleanName}`;
-  return setMediaItem(sanitizedKey, file, file.type || 'audio/mpeg', onProgress, storagePath);
+  return setMediaItem(sanitizedKey, file, contentType, onProgress, storagePath);
 };
 
 export const setMediaItem = async (
