@@ -1260,7 +1260,7 @@ export const getDefaultConfig = (): SiteConfig => {
         timestamp: new Date().toISOString(),
         title: 'Smoky Zone Music Catalog Finalized',
         details:
-          'Imported and verified 10-track Official Selection leading with Gunna "endless" with verified durations, genres, and Cloud Firestore real-time synchronization.',
+          'Verified one bundled Gunna audio file. Other tracks remain available when independently uploaded audio sources are configured.',
         type: 'music',
       },
     ],
@@ -1296,16 +1296,24 @@ export const getStoredConfig = (): SiteConfig => {
     const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
     if (!raw) return getDefaultConfig();
     const parsed = JSON.parse(raw);
-    const hasOldPlaceholder =
-      (parsed.playlist?.length || 0) <= 5 &&
-      parsed.playlist?.some(
-        (t: MusicTrack) =>
-          t.title === 'Fukumean' ||
-          t.artist === 'Central Cee' ||
-          t.title === 'On One Tonight'
-      );
-    const activePlaylist =
-      hasOldPlaceholder || !parsed.playlist || !parsed.playlist.length ? CELEBRITY_PLAYLIST : parsed.playlist;
+    // The repository currently contains one unique audio file. Older catalogue
+    // entries incorrectly pointed several unrelated songs at that same Gunna file.
+    // Remove only those known placeholder paths, retain independently uploaded tracks,
+    // and insert the single verified repository asset once.
+    const bundledGunnaAudioPaths = new Set([
+      '/music/Gunna - on one tonight [Official Visualizer].mp3',
+      '/music/gunna_on_one_tonight.mp3',
+    ]);
+    const savedPlaylist = Array.isArray(parsed.playlist) ? parsed.playlist : [];
+    const independentlySourcedTracks = savedPlaylist.filter(
+      (track: MusicTrack) => !track.audioSrc || !bundledGunnaAudioPaths.has(track.audioSrc)
+    );
+    const activePlaylist = [
+      ...CELEBRITY_PLAYLIST,
+      ...independentlySourcedTracks.filter(
+        (track: MusicTrack) => !CELEBRITY_PLAYLIST.some((bundled) => bundled.id === track.id)
+      ),
+    ];
 
     const brandPhotos = {
       ...getDefaultConfig().brandPhotos,
