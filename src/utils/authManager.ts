@@ -4,14 +4,12 @@ import {
   sendEmailVerification,
   sendPasswordResetEmail,
   onAuthStateChanged,
-  signInWithPopup,
   getRedirectResult,
-  GoogleAuthProvider,
   getAdditionalUserInfo,
   User,
   UserCredential,
 } from 'firebase/auth';
-import { auth } from '../firebase';
+import { auth, signInWithGooglePopup } from '../firebase';
 import {
   addActivityLog,
   isVerifiedOwnerEmail,
@@ -530,14 +528,9 @@ export const loginOwnerWithGoogle = async (options?: { forceAccountChooser?: boo
 
   isSignInFlowActive = true;
   try {
-    // Use Firebase's popup flow to avoid the cross-origin sessionStorage
-    // dependency that breaks redirect sign-in in storage-partitioned browsers.
-    const provider = new GoogleAuthProvider();
-    provider.addScope('email');
-    provider.addScope('profile');
-    provider.setCustomParameters({ prompt: 'select_account' });
-
-    const credential = await signInWithPopup(auth, provider);
+    // Provider construction and popup execution share the exact Auth SDK module
+    // instance exported alongside the initialized Firebase Auth object.
+    const credential = await signInWithGooglePopup();
     const user = credential.user;
     const email = getUserPrimaryEmail(user);
 
