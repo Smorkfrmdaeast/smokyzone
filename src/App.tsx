@@ -1,16 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Navbar } from './components/Navbar';
 import { SmorksTechLogo } from './components/SmorksTechLogo';
-import { AudioPlayer } from './components/AudioPlayer';
-import { UnfilteredShowcase } from './components/UnfilteredShowcase';
-import { ProjectModal } from './components/ProjectModal';
-import { CelebrityVideoModal } from './components/CelebrityVideoModal';
 import { ImageSlot } from './components/ImageSlot';
 import { FloatingAdminButton } from './components/FloatingAdminButton';
-import { OwnerAuthModal } from './components/OwnerAuthModal';
-import { AdminPortalModal } from './components/AdminPortalModal';
 import { ShortVideoPreviewCard } from './components/ShortVideoPreviewCard';
-import { NotFoundPage } from './components/NotFoundPage';
 import { GlobalMusicBar } from './components/GlobalMusicBar';
 import { FirebaseDiagnostics } from './components/FirebaseDiagnostics';
 import {
@@ -60,6 +53,15 @@ import {
   Music,
   Lock,
 } from 'lucide-react';
+
+ // Keep heavy media/admin interfaces out of the initial visitor bundle.
+const AudioPlayer = React.lazy(() => import('./components/AudioPlayer').then((module) => ({ default: module.AudioPlayer })));
+const UnfilteredShowcase = React.lazy(() => import('./components/UnfilteredShowcase').then((module) => ({ default: module.UnfilteredShowcase })));
+const ProjectModal = React.lazy(() => import('./components/ProjectModal').then((module) => ({ default: module.ProjectModal })));
+const CelebrityVideoModal = React.lazy(() => import('./components/CelebrityVideoModal').then((module) => ({ default: module.CelebrityVideoModal })));
+const OwnerAuthModal = React.lazy(() => import('./components/OwnerAuthModal').then((module) => ({ default: module.OwnerAuthModal })));
+const AdminPortalModal = React.lazy(() => import('./components/AdminPortalModal').then((module) => ({ default: module.AdminPortalModal })));
+const NotFoundPage = React.lazy(() => import('./components/NotFoundPage').then((module) => ({ default: module.NotFoundPage })));
 
 export const App: React.FC = () => {
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(getStoredConfig());
@@ -329,13 +331,15 @@ export const App: React.FC = () => {
     !currentPath.startsWith('/#')
   ) {
     return (
-      <NotFoundPage
-        onGoHome={() => {
-          window.history.pushState(null, '', '/');
-          setCurrentPath('/');
-        }}
-        onNavigateSection={scrollTo}
-      />
+      <React.Suspense fallback={null}>
+        <NotFoundPage
+          onGoHome={() => {
+            window.history.pushState(null, '', '/');
+            setCurrentPath('/');
+          }}
+          onNavigateSection={scrollTo}
+        />
+      </React.Suspense>
     );
   }
 
@@ -812,7 +816,9 @@ export const App: React.FC = () => {
 
             {/* Unfiltered Showcase: Primary Walk-In Visual & Audio Player */}
             <div className="mb-16">
-              <UnfilteredShowcase />
+              <React.Suspense fallback={<div className="min-h-64 rounded-2xl bg-[#0F1D38]/30 border border-white/5" aria-label="Loading showcase" />}>
+                <UnfilteredShowcase />
+              </React.Suspense>
             </div>
 
             {/* Unfiltered Thoughts & Reflections Grid */}
@@ -1002,7 +1008,9 @@ export const App: React.FC = () => {
                 </span>
               </div>
 
-              <AudioPlayer initialTrackIndex={0} />
+              <React.Suspense fallback={<div className="w-full max-w-xl mx-auto min-h-64 rounded-2xl bg-[#0F1D38]/50 border border-white/10" aria-label="Loading audio player" />}>
+                <AudioPlayer initialTrackIndex={0} />
+              </React.Suspense>
             </div>
 
             {/* SHORT VIDEO CLIPS REEL (DRILL CULTURE, EASTERN ARTISTS, STREET PARTY, STUDIO) */}
@@ -1476,49 +1484,59 @@ export const App: React.FC = () => {
       {isOwnerSignedIn && <FloatingAdminButton onClick={handleOpenAdmin} />}
 
       {/* Owner Auth Modal (Hidden trigger: secret shortcut or /admin only) */}
-      <OwnerAuthModal
-        isOpen={isOwnerAuthModalOpen}
-        onClose={() => {
-          setIsOwnerAuthModalOpen(false);
-          if (window.location.hash === '#admin') {
-            window.history.pushState(null, '', window.location.pathname);
-          }
-        }}
-        onSuccess={() => {
-          console.info('[SmokyZone Auth] OwnerAuthModal onSuccess -> opening AdminPortalModal');
-          setIsOwnerAuthModalOpen(false);
-          setIsOwnerSignedIn(true);
-          setIsAdminPortalOpen(true);
-        }}
-      />
+      {isOwnerAuthModalOpen && (
+        <React.Suspense fallback={null}>
+          <OwnerAuthModal
+            isOpen={isOwnerAuthModalOpen}
+            onClose={() => {
+              setIsOwnerAuthModalOpen(false);
+              if (window.location.hash === '#admin') {
+                window.history.pushState(null, '', window.location.pathname);
+              }
+            }}
+            onSuccess={() => {
+              console.info('[SmokyZone Auth] OwnerAuthModal onSuccess -> opening AdminPortalModal');
+              setIsOwnerAuthModalOpen(false);
+              setIsOwnerSignedIn(true);
+              setIsAdminPortalOpen(true);
+            }}
+          />
+        </React.Suspense>
+      )}
 
       {/* Admin Portal Studio Modal (strictly rendered for verified owner only) */}
-      {(isOwnerSignedIn || isUserAdminAuthenticated()) && (
-        <AdminPortalModal
-          isOpen={isAdminPortalOpen}
-          isVerifiedSession={isOwnerSignedIn}
-          onClose={() => setIsAdminPortalOpen(false)}
-        />
+      {(isOwnerSignedIn || isUserAdminAuthenticated()) && isAdminPortalOpen && (
+        <React.Suspense fallback={null}>
+          <AdminPortalModal
+            isOpen={isAdminPortalOpen}
+            isVerifiedSession={isOwnerSignedIn}
+            onClose={() => setIsAdminPortalOpen(false)}
+          />
+        </React.Suspense>
       )}
 
       {/* Project Detail Modal */}
       {activeProject && (
-        <ProjectModal
-          project={{
-            ...activeProject,
-            image: siteConfig.projectPhotos[activeProject.id] || activeProject.image,
-          }}
-          onClose={() => setActiveProject(null)}
-        />
+        <React.Suspense fallback={null}>
+          <ProjectModal
+            project={{
+              ...activeProject,
+              image: siteConfig.projectPhotos[activeProject.id] || activeProject.image,
+            }}
+            onClose={() => setActiveProject(null)}
+          />
+        </React.Suspense>
       )}
 
       {/* Short Video Clip Preview Modal */}
       {activeVideoClip && (
-        <CelebrityVideoModal
-          clip={activeVideoClip}
-          onClose={() => setActiveVideoClip(null)}
-          onSelectClip={(c) => setActiveVideoClip(c)}
-        />
+        <React.Suspense fallback={null}>
+          <CelebrityVideoModal
+            clip={activeVideoClip}
+            onClose={() => setActiveVideoClip(null)}
+            onSelectClip={(c) => setActiveVideoClip(c)}
+          />
+        </React.Suspense>
       )}
     </div>
   );
