@@ -58,7 +58,7 @@ import {
   syncPlaylistToCloud,
   generatePlaylistCodeSnippet,
   isUserAdminAuthenticated,
-  hasFirebaseGoogleOwnerSession,
+  hasVerifiedFirebaseOwnerSession,
   getCloudSyncState,
   CloudSyncState,
   uploadAudioTrackToStorage,
@@ -124,7 +124,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   const [newTrackAudioSrc, setNewTrackAudioSrc] = useState<string | null>(null);
   const [newTrackAudioFile, setNewTrackAudioFile] = useState<File | null>(null);
   const [newTrackAudioBlobUrl, setNewTrackAudioBlobUrl] = useState<string | null>(null);
-  const [isGoogleVerified, setIsGoogleVerified] = useState<boolean>(() => hasFirebaseGoogleOwnerSession());
+  const [isOwnerCloudReady, setIsOwnerCloudReady] = useState<boolean>(() => hasVerifiedFirebaseOwnerSession());
   const [isConnectingGoogle, setIsConnectingGoogle] = useState<boolean>(false);
   const [googleVerifyError, setGoogleVerifyError] = useState<string | null>(null);
   const [cloudSyncState, setCloudSyncState] = useState<CloudSyncState>(() => getCloudSyncState());
@@ -192,7 +192,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   // Keep Google Cloud Auth and Sync state synchronized in real-time
   useEffect(() => {
     const refreshCloudStatus = () => {
-      setIsGoogleVerified(hasFirebaseGoogleOwnerSession());
+      setIsOwnerCloudReady(hasVerifiedFirebaseOwnerSession());
       setCloudSyncState(getCloudSyncState());
     };
     refreshCloudStatus();
@@ -214,7 +214,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       console.info('[SmokyZone Auth] AdminPortalModal launching cleanly:', {
         isVerifiedSession,
         isAuthAdmin: isUserAdminAuthenticated(),
-        firebaseGoogleVerified: hasFirebaseGoogleOwnerSession(),
+        firebaseGoogleVerified: hasVerifiedFirebaseOwnerSession(),
         currentUserEmail: getUserPrimaryEmail(auth.currentUser),
       });
       const current = getStoredConfig();
@@ -245,22 +245,9 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     }
   }, [isOpen, canRenderStudio, isVerifiedSession]);
 
-  const handleVerifyGoogleCloud = async () => {
-    setIsConnectingGoogle(true);
-    setGoogleVerifyError(null);
-    try {
-      await loginOwnerWithGoogle({ forceAccountChooser: true });
-      setIsGoogleVerified(hasFirebaseGoogleOwnerSession());
-      setCloudSyncState(getCloudSyncState());
-      void runFirebaseConsoleDiagnostics('google_verify');
-      showToast(`Google session verified (${OWNER_EMAIL_DISPLAY}). Cloud Firestore & Storage writes enabled!`);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Google verification failed.';
-      setGoogleVerifyError(msg);
-      showToast(msg, 'error');
-    } finally {
-      setIsConnectingGoogle(false);
-    }
+  const handleReturnToOwnerLogin = async () => {
+    await logoutOwner();
+    onClose();
   };
 
   const showToast = (text: string, type: 'success' | 'info' | 'error' = 'success') => {
@@ -306,10 +293,10 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
 
       setUploadProgress(100);
       setTimeout(() => setUploadProgress(null), 600);
-      if (!hasFirebaseGoogleOwnerSession() || !res.cloudSynced) {
+      if (!hasVerifiedFirebaseOwnerSession() || !res.cloudSynced) {
         showToast(
           res.warning ||
-            `Saved locally only. Verify Google Sign-In (${OWNER_EMAIL_DISPLAY}) in Passcode & Cloud to sync across devices.`,
+            `Saved locally only. Sign in with your verified owner email and password to sync across devices.`,
           'info'
         );
       } else {
@@ -822,7 +809,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     if (!cloudUploadOk) {
       showToast(
         cloudUploadWarning ||
-          `Track saved locally only. Sign in with Google (${OWNER_EMAIL_DISPLAY}) to upload audio to Firestore media storage.`,
+          `Track saved locally only. Sign in with your verified owner email and password to upload audio to Firestore.`,
         'error'
       );
     } else if (syncRes && 'syncedToCloud' in syncRes && syncRes.syncedToCloud) {
@@ -857,7 +844,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     } else {
       showToast(
         syncRes && 'error' in syncRes
-          ? `Playlist could not be published: ${syncRes.error || 'Check Google owner sign-in and Firestore rules.'}`
+          ? `Playlist could not be published: ${syncRes.error || 'Check owner email/password sign-in and Firestore rules.'}`
           : 'Playlist could not be confirmed in Firestore. Check the Cloud Sync status.',
         'error'
       );
@@ -1256,45 +1243,22 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
           </div>
         </div>
 
-        {/* Firebase Cloud Auth / Storage Write Gate Banner */}
-        {!isGoogleVerified && (
-          <div className="px-6 py-2.5 bg-amber-950/75 border-b border-amber-500/35 text-xs flex flex-col gap-2 text-amber-200">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0" />
-                <span>
-                  Local browser mode active. Sign in with Google (<span className="font-mono text-white">{OWNER_EMAIL_DISPLAY}</span>) to enable live Firestore &amp; Firestore media storage sync.
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                {googleVerifyError?.includes('auth/unauthorized-domain') && typeof window !== 'undefined' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(window.location.hostname);
-                      showToast(`Copied "${window.location.hostname}" to clipboard!`);
-                    }}
-                    className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-mono text-[11px] whitespace-nowrap cursor-pointer flex items-center gap-1"
-                  >
-                    <Copy className="w-3 h-3" />
-                    <span>Copy Domain</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={handleVerifyGoogleCloud}
-                  disabled={isConnectingGoogle}
-                  className="px-3 py-1.5 rounded-lg bg-[#1E90FF] hover:bg-[#1873cc] disabled:opacity-60 text-white font-semibold text-[11px] whitespace-nowrap cursor-pointer"
-                >
-                  {isConnectingGoogle ? 'Connecting...' : 'Sign In with Google'}
-                </button>
-              </div>
+        {/* Firebase Cloud Publishing Gate Banner */}
+        {!isOwnerCloudReady && (
+          <div className="px-4 sm:px-6 py-3 bg-amber-950/75 border-b border-amber-500/35 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-amber-200">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+              <span>
+                This is a device-only passcode session. To publish content for all visitors, sign in with your verified owner email and password.
+              </span>
             </div>
-            {googleVerifyError && (
-              <p className="text-[11px] text-rose-200 bg-rose-950/60 border border-rose-500/35 rounded-lg px-2.5 py-1.5 font-mono">
-                {googleVerifyError}
-              </p>
-            )}
+            <button
+              type="button"
+              onClick={handleReturnToOwnerLogin}
+              className="px-3 py-2 rounded-lg bg-[#1E90FF] hover:bg-[#1873cc] text-white font-semibold text-[11px] whitespace-nowrap cursor-pointer"
+            >
+              Return to Owner Login
+            </button>
           </div>
         )}
 
@@ -3254,7 +3218,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
 
                 <div
                   className={`p-3.5 rounded-xl bg-[#050811] border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                    isGoogleVerified && cloudSyncState.status !== 'error'
+                    isOwnerCloudReady && cloudSyncState.status !== 'error'
                       ? 'border-emerald-500/30'
                       : 'border-amber-500/35'
                   }`}
@@ -3262,14 +3226,14 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                   <div className="flex items-start gap-2.5">
                     <span
                       className={`w-2.5 h-2.5 rounded-full mt-1 flex-shrink-0 ${
-                        isGoogleVerified && cloudSyncState.status !== 'error'
+                        isOwnerCloudReady && cloudSyncState.status !== 'error'
                           ? 'bg-emerald-400 animate-pulse'
                           : 'bg-amber-400'
                       }`}
                     />
                     <div className="space-y-1">
                       <p className="text-white text-xs font-bold font-mono">
-                        {isGoogleVerified
+                        {isOwnerCloudReady
                           ? `Firebase Google Auth Active (${getUserPrimaryEmail(auth.currentUser) || OWNER_EMAIL_DISPLAY})`
                           : 'Local Passcode Only — Google Auth Required for Cloud/Storage Writes'}
                       </p>
@@ -3293,7 +3257,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                   </div>
                   <div className="flex flex-col items-start sm:items-end gap-2">
                     <SyncIndicator compact={false} />
-                    {!isGoogleVerified && (
+                    {!isOwnerCloudReady && (
                       <button
                         type="button"
                         onClick={handleVerifyGoogleCloud}
