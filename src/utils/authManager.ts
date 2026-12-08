@@ -248,6 +248,44 @@ export const changeOwnerPasscode = async (
   );
 };
 
+// Run isolated preview checks after a real Firebase Google owner login.
+// These checks are diagnostic only: failures never block the existing admin session.
+async function runSupabasePreviewChecks(user: User): Promise<void> {
+  try {
+    const token = await user.getIdToken();
+    const ownerResponse = await fetch('/api/smokyzone-owner-check', {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const ownerResult = await ownerResponse.json().catch(() => ({}));
+    if (!ownerResponse.ok || ownerResult?.ok !== true) {
+      window.dispatchEvent(new CustomEvent('smokyzone_backend_check', {
+        detail: { ok: false, stage: 'firebase-owner-verification', error: ownerResult?.error || 'Owner verification endpoint failed.' },
+      }));
+      return;
+    }
+
+    const supabaseResponse = await fetch('/api/smokyzone-supabase-check', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const supabaseResult = await supabaseResponse.json().catch(() => ({}));
+    window.dispatchEvent(new CustomEvent('smokyzone_backend_check', {
+      detail: supabaseResult,
+    }));
+    if (!supabaseResponse.ok || supabaseResult?.ok !== true) {
+      console.warn('[SmokyZone Supabase preview] Backend check did not pass:', supabaseResult);
+    } else {
+      console.info('[SmokyZone Supabase preview] Firebase owner, database and media checks passed:', supabaseResult.checks);
+    }
+  } catch (error) {
+    window.dispatchEvent(new CustomEvent('smokyzone_backend_check', {
+      detail: { ok: false, stage: 'network', error: error instanceof Error ? error.message : String(error) },
+    }));
+    console.warn('[SmokyZone Supabase preview] Diagnostic request failed:', error);
+  }
+}
+
 // Track active Google login flow so initOwnerSessionGuard never interrupts popup verification
 let isSignInFlowActive = false;
 
@@ -545,6 +583,7 @@ export const loginOwnerWithGoogle = async (options?: { forceAccountChooser?: boo
     }
 
     await user.getIdToken(true).catch(() => {});
+    void runSupabasePreviewChecks(user);
     setVerifiedOwnerSessionCache(email, user.uid);
     setPasscodeSession(email);
     updateCloudSyncState({
