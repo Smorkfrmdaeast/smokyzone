@@ -12,11 +12,10 @@ security definer
 set search_path = ''
 as $$
   select
-    coalesce(auth.jwt() ->> 'email', '') in (
+    lower(coalesce(auth.jwt() ->> 'email', '')) in (
       'ifeanyinuels32@gmail.com',
       'nuelsbussiness@gmail.com'
-    )
-    and coalesce((auth.jwt() ->> 'email_verified')::boolean, false);
+    );
 $$;
 
 revoke all on function public.is_smokyzone_owner() from public;
