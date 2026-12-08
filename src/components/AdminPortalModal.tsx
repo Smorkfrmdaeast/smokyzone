@@ -3260,11 +3260,11 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                     {!isOwnerCloudReady && (
                       <button
                         type="button"
-                        onClick={handleVerifyGoogleCloud}
-                        disabled={isConnectingGoogle}
+                        onClick={handleReturnToOwnerLogin}
+                        
                         className="px-3 py-1.5 rounded-lg bg-[#1E90FF] hover:bg-[#1873cc] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
                       >
-                        {isConnectingGoogle ? 'Connecting...' : `Sign In with Google (${OWNER_EMAIL_DISPLAY})`}
+                        Return to Owner Login
                       </button>
                     )}
                   </div>
