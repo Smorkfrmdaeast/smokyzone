@@ -1,5 +1,7 @@
 import {
   signOut,
+  setPersistence,
+  browserLocalPersistence,
   signInWithEmailAndPassword,
   sendEmailVerification,
   sendPasswordResetEmail,
@@ -485,12 +487,17 @@ export const loginOwnerWithEmailPassword = async (email: string, password: strin
 
   let credential: UserCredential;
   try {
+    // Explicitly persist Firebase sessions across reloads and browser restarts.
+    await setPersistence(auth, browserLocalPersistence);
     credential = await signInWithEmailAndPassword(auth, normalizedEmail, password);
   } catch (err: unknown) {
     const code = (err as { code?: string })?.code || '';
     if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
       recordFailedAttempt();
       throw new Error('Email or password is incorrect. Check the details and try again.');
+    }
+    if (code === 'auth/operation-not-allowed') {
+      throw new Error('Firebase Email/Password sign-in is not enabled for this project. Enable Email/Password under Firebase Console → Authentication → Sign-in method.');
     }
     if (code === 'auth/too-many-requests') {
       throw new Error('Firebase temporarily blocked sign-in attempts. Wait a little and try again.');
@@ -568,8 +575,14 @@ export const loginOwnerWithGoogle = async (options?: { forceAccountChooser?: boo
   try {
     // Provider construction and popup execution share the exact Auth SDK module
     // instance exported alongside the initialized Firebase Auth object.
+    // Set durable browser persistence before opening Google's sign-in flow.
+    await setPersistence(auth, browserLocalPersistence);
     const credential = await signInWithGooglePopup();
     const user = credential.user;
+    await auth.authStateReady();
+    if (!auth.currentUser || auth.currentUser.uid !== user.uid) {
+      throw new Error('Google authenticated, but Firebase did not restore the owner session. Please retry once; if it repeats, the browser is blocking Firebase session storage.');
+    }
     const email = getUserPrimaryEmail(user);
 
     if (!email || !isVerifiedOwnerEmail(email)) {
