@@ -561,6 +561,10 @@ export const loginOwnerWithGoogle = async (options?: { forceAccountChooser?: boo
     return;
   }
 
+  // Remove any old browser-only passcode/cache state so it cannot masquerade
+  // as a Firebase cloud session while the Google redirect is in progress.
+  clearPasscodeSession();
+  setVerifiedOwnerSessionCache(null);
   // Mobile-safe full-page redirect; getRedirectResult completes sign-in on return.
   await setPersistence(auth, browserLocalPersistence);
   try {
