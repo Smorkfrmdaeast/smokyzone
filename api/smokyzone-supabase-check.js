@@ -1,14 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
 const OWNER_EMAILS = new Set(['ifeanyinuels32@gmail.com', 'nuelsbussiness@gmail.com']);
-const MAX_BODY_BYTES = 16_384;
 
 function reply(res, status, payload) {
   res.status(status).json(payload);
 }
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') return reply(res, 405, { ok: false, error: 'Method not allowed.' });
   const origin = req.headers.origin || '';
   if (origin === 'https://smokyzone.vercel.app' || origin.endsWith('.vercel.app')) {
     res.setHeader('Access-Control-Allow-Origin', origin);
@@ -17,6 +15,7 @@ export default async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   }
   if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method !== 'POST') return reply(res, 405, { ok: false, error: 'Method not allowed.' });
 
   const authorization = req.headers.authorization || '';
   const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
