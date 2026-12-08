@@ -1727,6 +1727,49 @@ export const initCloudSync = (): (() => void) => {
   }
   syncInitialized = true;
 
+  // Isolated Supabase migration mode: read/publish site config from Postgres
+  // while preserving Firebase as the Google sign-in provider.
+  if (SUPABASE_MIGRATION_ENABLED && supabase) {
+    const loadSupabaseConfig = async () => {
+      try {
+        const { data, error } = await supabase.from('site_config').select('config').eq('id', 'global').maybeSingle();
+        if (error) throw error;
+        if (!data?.config || typeof data.config !== 'object') {
+          updateCloudSyncState({ status: 'idle', activeItem: 'Supabase Site Configuration', error: null });
+          return;
+        }
+        const localConfig = getStoredConfig();
+        const cloudConfig = data.config as Partial<SiteConfig>;
+        const merged: SiteConfig = {
+          ...getDefaultConfig(),
+          ...localConfig,
+          ...cloudConfig,
+          playlist: Array.isArray(cloudConfig.playlist) && cloudConfig.playlist.length ? cloudConfig.playlist : localConfig.playlist,
+          videoClips: Array.isArray(cloudConfig.videoClips) && cloudConfig.videoClips.length ? cloudConfig.videoClips : localConfig.videoClips,
+          projects: Array.isArray(cloudConfig.projects) && cloudConfig.projects.length ? cloudConfig.projects : localConfig.projects,
+          labels: { ...getDefaultConfig().labels, ...localConfig.labels, ...(cloudConfig.labels || {}) },
+          brandPhotos: { ...localConfig.brandPhotos, ...(cloudConfig.brandPhotos || {}) },
+          projectPhotos: { ...localConfig.projectPhotos, ...(cloudConfig.projectPhotos || {}) },
+        };
+        localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(merged));
+        window.dispatchEvent(new CustomEvent('smokyzone_config_change', { detail: merged }));
+        updateCloudSyncState({ status: 'synced', activeItem: 'Site Configuration (Supabase)', integrityStatus: 'verified', lastSyncedAt: new Date().toISOString(), error: null });
+      } catch (error) {
+        updateCloudSyncState({ status: 'error', activeItem: 'Site Configuration (Supabase)', error: error instanceof Error ? error.message : String(error) });
+      }
+    };
+    void loadSupabaseConfig();
+    const channel = supabase.channel('smokyzone-site-config')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'site_config', filter: 'id=eq.global' }, () => {
+        void loadSupabaseConfig();
+      })
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+      syncInitialized = false;
+    };
+  }
+
   // Startup connection validation against configured named Firestore database
   void testFirestoreConnection();
 
