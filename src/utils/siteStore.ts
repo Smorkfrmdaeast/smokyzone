@@ -2403,10 +2403,11 @@ export const isUserAdminAuthenticated = (): boolean => {
     return true;
   }
 
-  // 2. Check active Firebase Google owner session
+  // 2. Check active Firebase owner session. Require Firebase's verified
+  // identity flag; an email string alone must never unlock cloud publishing.
   const email = getUserPrimaryEmail(auth.currentUser);
-  if (email && isVerifiedOwnerEmail(email)) {
-    setVerifiedOwnerSessionCache(email);
+  if (email && isVerifiedOwnerEmail(email) && isFirebaseUserEmailVerified(auth.currentUser)) {
+    setVerifiedOwnerSessionCache(email, auth.currentUser?.uid);
     return true;
   }
 
