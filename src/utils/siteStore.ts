@@ -13,6 +13,10 @@ import {
   UnfilteredThought,
 } from '../data';
 import { db, auth, storage, firebaseConfig } from '../firebase';
+import { supabase } from '../lib/supabase';
+
+const SUPABASE_MIGRATION_ENABLED = (import.meta as any).env?.VITE_SUPABASE_MIGRATION_ENABLED === 'true' && Boolean(supabase);
+const SUPABASE_MEDIA_BUCKET = 'smokyzone-media';
 import { signOut } from 'firebase/auth';
 import { arrayUnion, doc, getDoc, getDocFromServer, setDoc, updateDoc, deleteDoc, onSnapshot, collection, writeBatch } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL, deleteObject, getMetadata } from 'firebase/storage';
@@ -938,6 +942,50 @@ export const setMediaItem = async (
     })
   );
 
+  // 4. In the isolated migration preview, publish to Supabase Storage + Postgres.
+  // Firebase remains the Google identity provider; the Supabase client forwards its ID token.
+  if (SUPABASE_MIGRATION_ENABLED) {
+    if (!hasFirebaseGoogleOwnerSession() || !supabase) {
+      const warning = 'Saved on this device only. Sign in with an approved Google owner account to publish to Supabase.';
+      updateCloudSyncState({ status: 'idle', storageStatus: 'idle', activeItem: label, integrityStatus: 'verified', error: warning });
+      return { cloudSynced: false, localUrl: localCacheValue, warning };
+    }
+    try {
+      const mediaBlob = typeof dataUrlOrFileOrBlob === 'string'
+        ? dataUrlToBlob(dataUrlOrFileOrBlob, resolvedMime)
+        : dataUrlOrFileOrBlob;
+      if (mediaBlob.size > 50 * 1024 * 1024) {
+        throw new Error('Supabase free bucket upload limit is 50 MB per file.');
+      }
+      const category = inferMediaCategory(sanitizedKey, resolvedMime);
+      const storagePath = explicitStoragePath || `${category}/${sanitizedKey}.${inferExtensionFromMimeOrName(resolvedMime)}`;
+      updateCloudSyncState({ status: 'syncing', storageStatus: 'uploading', activeItem: `Publishing ${label} to Supabase`, integrityStatus: 'verified', error: null });
+      const { error: uploadError } = await supabase.storage.from(SUPABASE_MEDIA_BUCKET).upload(storagePath, mediaBlob, {
+        contentType: resolvedMime,
+        cacheControl: '3600',
+        upsert: true,
+      });
+      if (uploadError) throw uploadError;
+      const { error: metadataError } = await supabase.from('media_assets').upsert({
+        media_key: sanitizedKey,
+        storage_path: storagePath,
+        mime_type: resolvedMime,
+        byte_size: mediaBlob.size,
+        metadata: { category, updated_at: new Date().toISOString() },
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'media_key' });
+      if (metadataError) throw metadataError;
+      const { data: publicData } = supabase.storage.from(SUPABASE_MEDIA_BUCKET).getPublicUrl(storagePath);
+      updateCloudSyncState({ status: 'synced', storageStatus: 'ready', activeItem: label, lastSyncedAt: new Date().toISOString(), integrityStatus: 'verified', error: null });
+      if (onProgress) onProgress(100);
+      return { cloudSynced: true, localUrl: localCacheValue, downloadUrl: publicData.publicUrl, storagePath };
+    } catch (err) {
+      const warning = err instanceof Error ? err.message : String(err);
+      updateCloudSyncState({ status: 'error', storageStatus: 'error', activeItem: label, integrityStatus: 'verified', error: warning });
+      throw new Error(`Supabase media upload failed: ${warning}`);
+    }
+  }
+
   // 4. Publish to the existing Firestore database. Cloud Storage is not used.
   // Each chunk stays well below Firestore's 1 MiB document limit. The metadata
   // document is written last, so readers never see an incomplete upload.
@@ -1090,6 +1138,31 @@ export const getMediaItem = async (key: string): Promise<string | null> => {
     // ignore
   }
 
+  // 3. Try Supabase media metadata and Storage before legacy Firestore.
+  if (SUPABASE_MIGRATION_ENABLED && supabase && typeof navigator !== 'undefined' && navigator.onLine !== false) {
+    try {
+      const { data: asset, error } = await supabase.from('media_assets')
+        .select('storage_path')
+        .eq('media_key', sanitizedKey)
+        .maybeSingle();
+      if (!error && asset?.storage_path) {
+        const { data: blob, error: downloadError } = await supabase.storage
+          .from(SUPABASE_MEDIA_BUCKET).download(asset.storage_path);
+        if (!downloadError && blob) {
+          const dataUrl = await blobToDataUrl(blob);
+          try {
+            const idb = await openDB();
+            const tx = idb.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).put(dataUrl, sanitizedKey);
+          } catch { /* local cache is optional */ }
+          return dataUrl;
+        }
+      }
+    } catch (err) {
+      console.warn('[SmokyZone Supabase] Media read failed; trying legacy Firestore fallback.', err);
+    }
+  }
+
   // 3. Fallback to Cloud Firestore (supports single docs and chunked multi-part media)
   const isBrowserOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
   if (!isBrowserOffline && Date.now() >= firestoreOfflineUntil) {
@@ -1176,6 +1249,19 @@ export const removeMediaItem = async (key: string): Promise<void> => {
     localStorage.removeItem(`smokyzone_photo_${sanitizedKey}`);
   } catch {
     // ignore
+  }
+  if (SUPABASE_MIGRATION_ENABLED && supabase && hasFirebaseGoogleOwnerSession()) {
+    try {
+      const { data: asset } = await supabase.from('media_assets').select('storage_path').eq('media_key', sanitizedKey).maybeSingle();
+      if (asset?.storage_path) {
+        const { error: storageError } = await supabase.storage.from(SUPABASE_MEDIA_BUCKET).remove([asset.storage_path]);
+        if (storageError) throw storageError;
+      }
+      const { error: deleteError } = await supabase.from('media_assets').delete().eq('media_key', sanitizedKey);
+      if (deleteError) throw deleteError;
+    } catch (err) {
+      console.warn('[SmokyZone Supabase] Media delete failed; preserving legacy fallback.', err);
+    }
   }
   if (hasFirebaseGoogleOwnerSession()) {
     try {
@@ -1360,6 +1446,46 @@ export const publishCurrentConfigToCloud = async (configToPublish?: SiteConfig):
   }
 
   const targetConfig = configToPublish || getStoredConfig();
+  if (SUPABASE_MIGRATION_ENABLED && supabase) {
+    updateCloudSyncState({ status: 'syncing', activeItem: 'Publishing site configuration to Supabase', error: null });
+    try {
+      const uploadInlineMedia = async (key: string, value: string | null | undefined, fallbackMime: string): Promise<string | null | undefined> => {
+        if (!value || !value.startsWith('data:')) return value;
+        const mime = value.match(/^data:([^;,]+)/i)?.[1] || fallbackMime;
+        const result = await setMediaItem(key, value, mime);
+        if (!result.cloudSynced || !result.downloadUrl) throw new Error(result.warning || `Could not upload ${key} to Supabase.`);
+        return result.downloadUrl;
+      };
+      const [playlist, videoClips, brandPhotoEntries, projectPhotoEntries, projects, walkinPhoto] = await Promise.all([
+        Promise.all(targetConfig.playlist.map(async (track) => ({ ...track, audioSrc: await uploadInlineMedia(`audio_track_${track.id}`, track.audioSrc, 'audio/mpeg') as string }))),
+        Promise.all(targetConfig.videoClips.map(async (clip) => ({
+          ...clip,
+          videoSrc: await uploadInlineMedia(`video_clip_${clip.id}`, clip.videoSrc, 'video/mp4') as string,
+          audioSrc: await uploadInlineMedia(`video_clip_audio_${clip.id}`, clip.audioSrc, 'audio/mpeg') as string,
+          thumbnail: await uploadInlineMedia(`video_clip_thumb_${clip.id}`, clip.thumbnail, 'image/jpeg') as string,
+        }))),
+        Promise.all(Object.entries(targetConfig.brandPhotos || {}).map(async ([key, value]) => [key, await uploadInlineMedia(`brand_${key}`, value, 'image/jpeg') as string] as const)),
+        Promise.all(Object.entries(targetConfig.projectPhotos || {}).map(async ([key, value]) => [key, await uploadInlineMedia(`project_photo_${key}`, value, 'image/jpeg') as string] as const)),
+        Promise.all(targetConfig.projects.map(async (project) => ({ ...project, image: await uploadInlineMedia(`project_photo_${project.id}`, project.image, 'image/jpeg') as string }))),
+        uploadInlineMedia('walkin_custom_media', targetConfig.walkinPhoto, 'image/jpeg') as Promise<string | null>,
+      ]);
+      const payload: SiteConfig = {
+        ...targetConfig, playlist, videoClips, projects,
+        brandPhotos: Object.fromEntries(brandPhotoEntries),
+        projectPhotos: Object.fromEntries(projectPhotoEntries),
+        walkinPhoto, updatedAt: new Date().toISOString(),
+      };
+      const { error } = await supabase.from('site_config').upsert({
+        id: 'global', config: payload, updated_at: new Date().toISOString(),
+      }, { onConflict: 'id' });
+      if (error) throw error;
+      updateCloudSyncState({ status: 'synced', activeItem: 'Site Configuration (Supabase)', lastSyncedAt: new Date().toISOString(), error: null });
+      return true;
+    } catch (err) {
+      updateCloudSyncState({ status: 'error', activeItem: 'Site Configuration (Supabase)', error: err instanceof Error ? err.message : String(err) });
+      return false;
+    }
+  }
   const uploadInlineMedia = async (key: string, value: string | null | undefined, fallbackMime: string): Promise<string | null | undefined> => {
     if (!value || !value.startsWith('data:')) return value;
     const mime = value.match(/^data:([^;,]+)/i)?.[1] || fallbackMime;
