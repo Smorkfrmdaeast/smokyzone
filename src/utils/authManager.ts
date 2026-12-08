@@ -744,13 +744,22 @@ export const initOwnerSessionGuard = (onRevoked?: () => void): (() => void) => {
       return;
     }
 
-    const identity = await resolveFirebaseUserIdentity(user);
-    const email = identity.email;
+    let identity = await resolveFirebaseUserIdentity(user);
+    let email = identity.email;
+
+    // Firebase can emit its initial auth event while provider profile/token
+    // claims are still hydrating. Do not sign out a valid Google owner during
+    // that transient state; reload once and resolve the identity again.
+    if ((!email || !identity.emailVerified) && user.email) {
+      await user.reload().catch(() => {});
+      identity = await resolveFirebaseUserIdentity(user);
+      email = identity.email || user.email?.trim().toLowerCase() || null;
+    }
 
     console.debug('[SmokyZone Auth] initOwnerSessionGuard onAuthStateChanged:', {
       uid: user.uid,
       email,
-      emailVerified: identity.emailVerified,
+      emailVerified: identity.emailVerified || user.emailVerified === true,
       source: identity.source,
       hasTokenEmailClaim: identity.hasTokenEmailClaim,
       hasPasscode,
@@ -758,28 +767,25 @@ export const initOwnerSessionGuard = (onRevoked?: () => void): (() => void) => {
       hasUser: true,
     });
 
-    if (!isVerifiedOwnerEmail(email) || !identity.emailVerified) {
-      console.warn('[SmokyZone Auth] Revoking unauthorized/unverified Google session:', {
-        uid: user.uid,
-        email,
-        emailVerified: identity.emailVerified,
-        hasTokenEmailClaim: identity.hasTokenEmailClaim,
-      });
+    // Revoke only when Firebase has supplied a definite, non-owner email.
+    // Missing/transient identity data must not destroy the newly-created session.
+    if (email && !isVerifiedOwnerEmail(email)) {
+      console.warn('[SmokyZone Auth] Revoking non-owner Firebase session:', { uid: user.uid, email });
       clearUidIdentityCache(user.uid);
-      try {
-        await signOut(auth);
-      } catch {
-        // ignore
-      }
-      updateCloudSyncState({
-        firebaseAuthVerified: false,
-        firebaseAuthEmail: null,
-      });
+      await signOut(auth).catch(() => {});
+      updateCloudSyncState({ firebaseAuthVerified: false, firebaseAuthEmail: null });
       if (!hasPasscode) {
         setVerifiedOwnerSessionCache(null);
         window.dispatchEvent(new CustomEvent('smokyzone_auth_change', { detail: { authenticated: false } }));
         onRevoked?.();
       }
+      return;
+    }
+
+    if (!email || !(identity.emailVerified || user.emailVerified === true)) {
+      console.warn('[SmokyZone Auth] Owner identity is not ready yet; preserving Firebase session for retry:', {
+        uid: user.uid, email, emailVerified: identity.emailVerified, userEmailVerified: user.emailVerified,
+      });
       return;
     }
 
