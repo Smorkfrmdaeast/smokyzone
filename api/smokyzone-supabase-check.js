@@ -57,6 +57,8 @@ export default async function handler(req, res) {
   const objectPath = `health-check/${id}.txt`;
   let objectCreated = false;
   let rowCreated = false;
+  let storagePlayback = 'not_run';
+  let databaseRead = 'not_run';
 
   try {
     const upload = await fetch(`${supabaseUrl}/storage/v1/object/smokyzone-media/${objectPath}`, {
@@ -87,10 +89,24 @@ export default async function handler(req, res) {
     }
     rowCreated = true;
 
+    const readRow = await fetch(`${supabaseUrl}/rest/v1/media_assets?media_key=eq.${encodeURIComponent(mediaKey)}&select=media_key`, {
+      method: 'GET', headers,
+    });
+    if (!readRow.ok) throw new Error(`Supabase database read test failed (${readRow.status}): ${(await readRow.text()).slice(0, 400)}`);
+    const readRows = await readRow.json();
+    if (!Array.isArray(readRows) || readRows.length !== 1) throw new Error('Supabase database read did not return the test record.');
+    databaseRead = 'passed';
+
+    const playback = await fetch(`${supabaseUrl}/storage/v1/object/public/smokyzone-media/${objectPath}`);
+    if (!playback.ok || await playback.text() !== 'Smoky Zone Supabase health check') {
+      throw new Error(`Supabase public media playback test failed (${playback.status}).`);
+    }
+    storagePlayback = 'passed';
+
     return reply(res, 200, {
       ok: true,
       owner: claims.email.trim().toLowerCase(),
-      checks: { firebaseToken: 'verified', supabaseStorageUpload: 'passed', supabaseDatabaseInsert: 'passed' },
+      checks: { firebaseToken: 'verified', supabaseDatabaseInsert: 'passed', supabaseDatabaseRead: databaseRead, supabaseStorageUpload: 'passed', supabasePublicPlayback: storagePlayback },
       note: 'Temporary health-check records are being cleaned up.',
     });
   } catch (error) {
@@ -100,7 +116,9 @@ export default async function handler(req, res) {
       checks: {
         firebaseToken: 'verified',
         supabaseStorageUpload: objectCreated ? 'passed' : 'failed_or_blocked',
+        supabasePublicPlayback: storagePlayback,
         supabaseDatabaseInsert: rowCreated ? 'passed' : 'failed_or_blocked',
+        supabaseDatabaseRead: databaseRead,
       },
       error: error instanceof Error ? error.message : 'Supabase health check failed.',
     });
