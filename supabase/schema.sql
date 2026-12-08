@@ -71,20 +71,20 @@ using (true);
 drop policy if exists "Owners can insert media metadata" on public.media_assets;
 create policy "Owners can insert media metadata"
 on public.media_assets for insert
-to authenticated
+to anon, authenticated
 with check (public.is_smokyzone_owner());
 
 drop policy if exists "Owners can update media metadata" on public.media_assets;
 create policy "Owners can update media metadata"
 on public.media_assets for update
-to authenticated
+to anon, authenticated
 using (public.is_smokyzone_owner())
 with check (public.is_smokyzone_owner());
 
 drop policy if exists "Owners can delete media metadata" on public.media_assets;
 create policy "Owners can delete media metadata"
 on public.media_assets for delete
-to authenticated
+to anon, authenticated
 using (public.is_smokyzone_owner());
 
 -- Public playback/display; only the two approved Google accounts may upload,
