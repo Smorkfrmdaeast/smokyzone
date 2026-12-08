@@ -6,7 +6,11 @@ const OWNER_EMAILS = new Set([
   'nuelsbussiness@gmail.com',
 ]);
 const CERT_URL = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
-const ALLOWED_ORIGIN = 'https://smokyzone.vercel.app';
+const ALLOWED_ORIGINS = new Set([
+  'https://smokyzone.vercel.app',
+  'https://smokyzone-3wix7dl85-smorkfrmdaeasts-projects.vercel.app',
+  'https://smokyzone-git-supabase-migration-prep-smorkfrmdaeasts-projects.vercel.app',
+]);
 
 let certCache = { expiresAt: 0, certs: {} };
 
@@ -73,8 +77,8 @@ async function verifyFirebaseIdToken(token) {
 
 export default async function handler(req, res) {
   const origin = req.headers.origin;
-  if (origin === ALLOWED_ORIGIN) {
-    res.setHeader('Access-Control-Allow-Origin', ALLOWED_ORIGIN);
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
     res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
