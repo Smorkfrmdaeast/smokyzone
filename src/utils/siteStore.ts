@@ -456,7 +456,7 @@ let currentSyncState: CloudSyncState = {
 
 export const getCloudSyncState = (): CloudSyncState => ({
   ...currentSyncState,
-  firebaseAuthVerified: hasFirebaseGoogleOwnerSession(),
+  firebaseAuthVerified: hasVerifiedFirebaseOwnerSession(),
   firebaseAuthEmail: getUserPrimaryEmail(auth.currentUser),
 });
 
@@ -466,7 +466,7 @@ export const updateCloudSyncState = (update: Partial<CloudSyncState>): CloudSync
     ...update,
     targetDb: FIRESTORE_DATABASE_ID,
     targetBucket: FIREBASE_STORAGE_BUCKET,
-    firebaseAuthVerified: hasFirebaseGoogleOwnerSession(),
+    firebaseAuthVerified: hasVerifiedFirebaseOwnerSession(),
     firebaseAuthEmail: getUserPrimaryEmail(auth.currentUser),
   };
   if (update.lastSyncedAt) {
@@ -746,7 +746,7 @@ export const uploadFileToFirebaseStorage = async (
   mimeType?: string,
   onProgress?: (pct: number) => void
 ): Promise<StorageUploadResult> => {
-  if (!hasFirebaseGoogleOwnerSession()) {
+  if (!hasVerifiedFirebaseOwnerSession()) {
     throw new Error(
       `Google Sign-In (${OWNER_EMAIL_DISPLAY}) is required before uploading to Firebase Storage.`
     );
@@ -941,7 +941,7 @@ export const setMediaItem = async (
   // 4. Publish to the existing Firestore database. Cloud Storage is not used.
   // Each chunk stays well below Firestore's 1 MiB document limit. The metadata
   // document is written last, so readers never see an incomplete upload.
-  if (!hasFirebaseGoogleOwnerSession()) {
+  if (!hasVerifiedFirebaseOwnerSession()) {
     const warning = 'Saved on this device only. Sign in with the verified owner Google account to publish it to all visitors.';
     updateCloudSyncState({
       status: 'idle',
@@ -1177,7 +1177,7 @@ export const removeMediaItem = async (key: string): Promise<void> => {
   } catch {
     // ignore
   }
-  if (hasFirebaseGoogleOwnerSession()) {
+  if (hasVerifiedFirebaseOwnerSession()) {
     try {
       const docRef = doc(db, 'media_items', sanitizedKey);
       const existingSnap = await getDoc(docRef);
@@ -1355,7 +1355,7 @@ export const getStoredConfig = (): SiteConfig => {
 };
 
 export const publishCurrentConfigToCloud = async (configToPublish?: SiteConfig): Promise<boolean> => {
-  if (!hasFirebaseGoogleOwnerSession()) {
+  if (!hasVerifiedFirebaseOwnerSession()) {
     return false;
   }
 
@@ -1503,7 +1503,7 @@ export const saveStoredConfig = (config: SiteConfig): void => {
   }
 
   // 2. Sync to Cloud Firestore only when Firebase Google Auth is verified as owner
-  if (!hasFirebaseGoogleOwnerSession()) {
+  if (!hasVerifiedFirebaseOwnerSession()) {
     updateCloudSyncState({
       status: 'error',
       activeItem: 'Site Configuration',
@@ -1552,7 +1552,7 @@ export const syncPlaylistToCloud = async (
   syncedToCloud: boolean;
   error?: string;
 }> => {
-  if (!hasFirebaseGoogleOwnerSession()) {
+  if (!hasVerifiedFirebaseOwnerSession()) {
     return {
       syncedToCloud: false,
       error: `Google Sign-In (${OWNER_EMAIL_DISPLAY}) is required to publish playlist changes.`,
@@ -1574,7 +1574,7 @@ export const resetStoredConfig = (): void => {
   } catch (err) {
     console.warn('Failed to reset config:', err);
   }
-  if (!hasFirebaseGoogleOwnerSession()) {
+  if (!hasVerifiedFirebaseOwnerSession()) {
     updateCloudSyncState({
       status: 'error',
       activeItem: 'Reset Site Config',
@@ -2108,13 +2108,17 @@ export const clearPasscodeSession = () => {
   }
 };
 
-export const hasFirebaseGoogleOwnerSession = (): boolean => {
+export const hasVerifiedFirebaseOwnerSession = (): boolean => {
   if (typeof window === 'undefined') return false;
   const user = auth.currentUser;
   if (!user) return false;
   const email = getUserPrimaryEmail(user);
   return Boolean(email && isVerifiedOwnerEmail(email) && isFirebaseUserEmailVerified(user));
 };
+
+// Backward-compatible alias. This check accepts verified owner email/password
+// sessions too; it does not require Google as an identity provider.
+export const hasFirebaseGoogleOwnerSession = hasVerifiedFirebaseOwnerSession;
 
 export const ensureOwnerAdminStatusDoc = async (deviceInfo?: string): Promise<boolean> => {
   const user = auth.currentUser;
