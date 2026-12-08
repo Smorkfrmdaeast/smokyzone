@@ -1734,12 +1734,20 @@ export const initCloudSync = (): (() => void) => {
       try {
         const { data, error } = await supabase.from('site_config').select('config').eq('id', 'global').maybeSingle();
         if (error) throw error;
-        if (!data?.config || typeof data.config !== 'object') {
+        let sourceConfig: Partial<SiteConfig> | null =
+          data?.config && typeof data.config === 'object' ? data.config as Partial<SiteConfig> : null;
+        // Preserve existing live content during first preview load: if Supabase
+        // has not been seeded yet, read the existing Firestore config as fallback.
+        if (!sourceConfig) {
+          const legacySnapshot = await getDoc(doc(db, 'site_content', 'global_v1'));
+          if (legacySnapshot.exists()) sourceConfig = legacySnapshot.data() as Partial<SiteConfig>;
+        }
+        if (!sourceConfig) {
           updateCloudSyncState({ status: 'idle', activeItem: 'Supabase Site Configuration', error: null });
           return;
         }
         const localConfig = getStoredConfig();
-        const cloudConfig = data.config as Partial<SiteConfig>;
+        const cloudConfig = sourceConfig;
         const merged: SiteConfig = {
           ...getDefaultConfig(),
           ...localConfig,
