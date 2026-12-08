@@ -11,7 +11,7 @@ import {
   User,
   UserCredential,
 } from 'firebase/auth';
-import { auth, signInWithGooglePopup } from '../firebase';
+import { auth, signInWithGoogleRedirect } from '../firebase';
 import {
   addActivityLog,
   isVerifiedOwnerEmail,
@@ -542,7 +542,7 @@ export const loginOwnerWithEmailPassword = async (email: string, password: strin
 };
 
 // Google Sign-In restricted to the two explicitly approved owner accounts.
-export const loginOwnerWithGoogle = async (options?: { forceAccountChooser?: boolean }): Promise<User> => {
+export const loginOwnerWithGoogle = async (options?: { forceAccountChooser?: boolean }): Promise<void> => {
   const existingEmail = getUserPrimaryEmail(auth.currentUser);
   if (
     !options?.forceAccountChooser &&
@@ -553,7 +553,6 @@ export const loginOwnerWithGoogle = async (options?: { forceAccountChooser?: boo
   ) {
     await auth.currentUser.getIdToken(true).catch(() => {});
     setVerifiedOwnerSessionCache(existingEmail, auth.currentUser.uid);
-    setPasscodeSession(existingEmail);
     updateCloudSyncState({
       firebaseAuthVerified: true,
       firebaseAuthEmail: existingEmail,
@@ -568,21 +567,16 @@ export const loginOwnerWithGoogle = async (options?: { forceAccountChooser?: boo
         detail: { authenticated: true, email: existingEmail, userInitiated: true },
       })
     );
-    return auth.currentUser;
+    return;
   }
 
-  isSignInFlowActive = true;
   try {
-    // Provider construction and popup execution share the exact Auth SDK module
-    // instance exported alongside the initialized Firebase Auth object.
-    // Set durable browser persistence before opening Google's sign-in flow.
+    // Persist before leaving the site, then let Firebase complete OAuth on return.
     await setPersistence(auth, browserLocalPersistence);
-    const credential = await signInWithGooglePopup();
-    const user = credential.user;
-    await auth.authStateReady();
-    if (!auth.currentUser || auth.currentUser.uid !== user.uid) {
-      throw new Error('Google authenticated, but Firebase did not restore the owner session. Please retry once; if it repeats, the browser is blocking Firebase session storage.');
-    }
+    await signInWithGoogleRedirect();
+    // Successful redirect navigates away; the redirect-result handler below
+    // completes owner verification after the browser returns to this origin.
+    return;
     const email = getUserPrimaryEmail(user);
 
     if (!email || !isVerifiedOwnerEmail(email)) {
@@ -597,8 +591,14 @@ export const loginOwnerWithGoogle = async (options?: { forceAccountChooser?: boo
 
     await user.getIdToken(true).catch(() => {});
     void runSupabasePreviewChecks(user);
+    setUidIdentityCache(user.uid, {
+      email,
+      emailVerified: true,
+      source: 'firebase-google-redirect',
+      claimKeys: ['email', 'email_verified'],
+      hasTokenEmailClaim: true,
+    });
     setVerifiedOwnerSessionCache(email, user.uid);
-    setPasscodeSession(email);
     updateCloudSyncState({
       firebaseAuthVerified: true,
       firebaseAuthEmail: email,
@@ -694,8 +694,14 @@ export const initOwnerSessionGuard = (onRevoked?: () => void): (() => void) => {
       claimKeys: ['email', 'email_verified'],
       hasTokenEmailClaim: true,
     });
+    setUidIdentityCache(user.uid, {
+      email,
+      emailVerified: true,
+      source: 'firebase-google-redirect',
+      claimKeys: ['email', 'email_verified'],
+      hasTokenEmailClaim: true,
+    });
     setVerifiedOwnerSessionCache(email, user.uid);
-    setPasscodeSession(email);
     updateCloudSyncState({
       firebaseAuthVerified: true,
       firebaseAuthEmail: email,
