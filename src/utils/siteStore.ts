@@ -1730,9 +1730,10 @@ export const initCloudSync = (): (() => void) => {
   // Isolated Supabase migration mode: read/publish site config from Postgres
   // while preserving Firebase as the Google sign-in provider.
   if (SUPABASE_MIGRATION_ENABLED && supabase) {
+    const supabaseClient = supabase;
     const loadSupabaseConfig = async () => {
       try {
-        const { data, error } = await supabase.from('site_config').select('config').eq('id', 'global').maybeSingle();
+        const { data, error } = await supabaseClient.from('site_config').select('config').eq('id', 'global').maybeSingle();
         if (error) throw error;
         let sourceConfig: Partial<SiteConfig> | null =
           data?.config && typeof data.config === 'object' ? data.config as Partial<SiteConfig> : null;
@@ -1767,13 +1768,13 @@ export const initCloudSync = (): (() => void) => {
       }
     };
     void loadSupabaseConfig();
-    const channel = supabase.channel('smokyzone-site-config')
+    const channel = supabaseClient.channel('smokyzone-site-config')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'site_config', filter: 'id=eq.global' }, () => {
         void loadSupabaseConfig();
       })
       .subscribe();
     return () => {
-      void supabase.removeChannel(channel);
+      void supabaseClient.removeChannel(channel);
       syncInitialized = false;
     };
   }
