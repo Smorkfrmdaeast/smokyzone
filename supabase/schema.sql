@@ -12,14 +12,15 @@ security definer
 set search_path = ''
 as $$
   select
-    lower(coalesce(auth.jwt() ->> 'email', '')) in (
+    coalesce((auth.jwt() ->> 'email_verified')::boolean, false)
+    and lower(coalesce(auth.jwt() ->> 'email', '')) in (
       'ifeanyinuels32@gmail.com',
       'nuelsbussiness@gmail.com'
     );
 $$;
 
 revoke all on function public.is_smokyzone_owner() from public;
-grant execute on function public.is_smokyzone_owner() to authenticated;
+grant execute on function public.is_smokyzone_owner() to anon, authenticated;
 
 create table if not exists public.site_config (
   id text primary key default 'global',
@@ -51,13 +52,13 @@ using (true);
 drop policy if exists "Owners can insert site config" on public.site_config;
 create policy "Owners can insert site config"
 on public.site_config for insert
-to authenticated
+to anon, authenticated
 with check (public.is_smokyzone_owner());
 
 drop policy if exists "Owners can update site config" on public.site_config;
 create policy "Owners can update site config"
 on public.site_config for update
-to authenticated
+to anon, authenticated
 using (public.is_smokyzone_owner())
 with check (public.is_smokyzone_owner());
 
@@ -115,7 +116,7 @@ using (bucket_id = 'smokyzone-media');
 drop policy if exists "Owners can upload Smoky Zone media" on storage.objects;
 create policy "Owners can upload Smoky Zone media"
 on storage.objects for insert
-to authenticated
+to anon, authenticated
 with check (
   bucket_id = 'smokyzone-media'
   and public.is_smokyzone_owner()
@@ -124,7 +125,7 @@ with check (
 drop policy if exists "Owners can update Smoky Zone media" on storage.objects;
 create policy "Owners can update Smoky Zone media"
 on storage.objects for update
-to authenticated
+to anon, authenticated
 using (
   bucket_id = 'smokyzone-media'
   and public.is_smokyzone_owner()
@@ -137,7 +138,7 @@ with check (
 drop policy if exists "Owners can delete Smoky Zone media" on storage.objects;
 create policy "Owners can delete Smoky Zone media"
 on storage.objects for delete
-to authenticated
+to anon, authenticated
 using (
   bucket_id = 'smokyzone-media'
   and public.is_smokyzone_owner()
