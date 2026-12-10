@@ -54,7 +54,6 @@ import {
   addActivityLog,
   ActivityLogItem,
   FIRESTORE_DATABASE_ID,
-  FIREBASE_STORAGE_BUCKET,
   syncPlaylistToCloud,
   generatePlaylistCodeSnippet,
   isUserAdminAuthenticated,
@@ -3213,7 +3212,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
               {/* Cloud Sync Status & Backup */}
               <div className="p-4 sm:p-5 rounded-2xl bg-[#0D182F] border border-white/10 space-y-4">
                 <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-emerald-400" /> Firebase Auth, Firestore &amp; Storage Diagnostics
+                  <Shield className="w-4 h-4 text-emerald-400" /> Firebase Auth &amp; Firestore Diagnostics
                 </h3>
 
                 <div
@@ -3235,7 +3234,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                       <p className="text-white text-xs font-bold font-mono">
                         {isOwnerCloudReady
                           ? `Firebase Google Auth Active (${getUserPrimaryEmail(auth.currentUser) || OWNER_EMAIL_DISPLAY})`
-                          : 'Local Passcode Only — Google Auth Required for Cloud/Storage Writes'}
+                          : 'Local Passcode Only — Verified Owner Sign-In Required for Cloud Publishing'}
                       </p>
                       {auth.currentUser?.uid && (
                         <p className="text-[10px] text-emerald-300 font-mono break-all">
@@ -3244,9 +3243,6 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                       )}
                       <p className="text-[10px] text-slate-400 font-mono">
                         Firestore DB: {FIRESTORE_DATABASE_ID}
-                      </p>
-                      <p className="text-[10px] text-cyan-300 font-mono">
-                        Storage Bucket: {FIREBASE_STORAGE_BUCKET}
                       </p>
                       {cloudSyncState.error && (
                         <p className="text-[11px] text-amber-300 pt-1 leading-relaxed">
