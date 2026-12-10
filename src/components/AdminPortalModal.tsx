@@ -271,8 +271,8 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       const res = await setMediaItem(key, base64, mediaMime, (pct) =>
         setUploadProgress(Math.max(80, Math.min(99, pct)))
       );
-      const savedUrl = res.downloadUrl || base64;
-      await setStoredPhoto(key, savedUrl);
+      const savedUrl = base64;
+      await setStoredPhoto(key, base64, true);
 
       if (key === 'hero_portrait') setHeroPhoto(savedUrl);
       if (key === 'celebrity_bandana_photo') setCelebrityPhoto(savedUrl);
