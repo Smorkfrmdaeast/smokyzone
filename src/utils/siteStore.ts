@@ -137,9 +137,9 @@ export interface CloudSyncState {
 }
 
 export const FIRESTORE_DATABASE_ID =
-  firebaseConfig.firestoreDatabaseId || 'ai-studio-smokyzone-d5b406ce-4d73-4af4-b06f-7fc6e2d05b4a';
+  firebaseConfig.firestoreDatabaseId || '(default)';
 export const FIREBASE_STORAGE_BUCKET =
-  firebaseConfig.storageBucket || 'solid-rush-vn2tx.firebasestorage.app';
+  firebaseConfig.storageBucket || 'smoky-zone-2026.firebasestorage.app';
 const SYNC_STATE_STORAGE_KEY = 'smokyzone_firestore_last_sync_v1';
 
 export const formatMediaLabel = (key: string): string => {
@@ -597,7 +597,7 @@ export const testStorageConnection = async (): Promise<StorageConnectionStatus> 
         bucket: FIREBASE_STORAGE_BUCKET,
         latencyMs: latency,
         code,
-        message: `Bucket ${FIREBASE_STORAGE_BUCKET} was not found. Enable Firebase Storage in Firebase Console for solid-rush-vn2tx.`,
+        message: `Bucket ${FIREBASE_STORAGE_BUCKET} was not found. Enable Firebase Storage in Firebase Console for smoky-zone-2026.`,
       };
     }
 
@@ -690,7 +690,7 @@ function mapFirebaseStorageError(err: unknown): string {
   const code = (err as { code?: string })?.code || '';
   const msg = err instanceof Error ? err.message : String(err);
   if (code === 'storage/unauthorized' || msg.includes('storage/unauthorized')) {
-    return `Firebase Storage denied upload (storage/unauthorized). Verify Google Sign-In (${OWNER_EMAIL_DISPLAY}), ensure system/admin_status exists in Firestore, and verify storage.rules are deployed on ${FIREBASE_STORAGE_BUCKET}.`;
+    return `Firebase Storage denied upload (storage/unauthorized). Verify Firebase email/password sign-in (${OWNER_EMAIL_DISPLAY}), ensure system/admin_status exists in Firestore, and verify storage.rules are deployed on ${FIREBASE_STORAGE_BUCKET}.`;
   }
   if (code === 'storage/unauthenticated' || msg.includes('storage/unauthenticated')) {
     return `Firebase Google Sign-In (${OWNER_EMAIL_DISPLAY}) is required to upload to Firebase Storage.`;
@@ -1901,9 +1901,9 @@ export const initCloudSync = (): (() => void) => {
   }
 };
 
-// Only these two verified Google accounts can administer Smoky Zone.
-export const OWNER_EMAILS = ['ifeanyinuels32@gmail.com', 'nuelsbussiness@gmail.com'] as const;
-export const OWNER_EMAIL_DISPLAY = 'approved Google accounts';
+// Only the verified Firebase email/password owner account can administer Smoky Zone.
+export const OWNER_EMAILS = ['nuelsbussiness@gmail.com'] as const;
+export const OWNER_EMAIL_DISPLAY = 'nuelsbussiness@gmail.com';
 export const OWNER_EMAIL = OWNER_EMAILS[0];
 export const ADMIN_SESSION_KEY = 'smokyzone_admin_auth_session';
 const VERIFIED_SESSION_CACHE_KEY = 'smokyzone_verified_owner_cache_v1';
