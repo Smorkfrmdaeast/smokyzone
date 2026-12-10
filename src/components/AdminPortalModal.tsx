@@ -61,7 +61,7 @@ import {
   hasVerifiedFirebaseOwnerSession,
   getCloudSyncState,
   CloudSyncState,
-  uploadAudioTrackToStorage,
+  uploadAudioTrackToFirestore,
   getUserPrimaryEmail,
   OWNER_EMAILS,
   OWNER_EMAIL_DISPLAY,
@@ -530,11 +530,11 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       const updatedPlaylist = [...config.playlist];
       let uploaded = 0;
 
-      // Upload sequentially to avoid overwhelming mobile data and Storage.
+      // Upload sequentially to avoid overwhelming mobile data and Firestore.
       for (const item of mappedFiles) {
         const track = item.track!;
         setBatchUploadStatus(`Uploading ${uploaded + 1}/${mappedFiles.length}: ${track.artist} — ${track.title}`);
-        const result = await uploadAudioTrackToStorage(track.id, item.file, (pct) => {
+        const result = await uploadAudioTrackToFirestore(track.id, item.file, (pct) => {
           const overall = Math.round(((uploaded + pct / 100) / mappedFiles.length) * 90);
           setUploadProgress(Math.max(5, Math.min(90, overall)));
         });
@@ -749,7 +749,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     if (newTrackAudioFile) {
       setIsUploading(true);
       setUploadProgress(10);
-      const uploadRes = await uploadAudioTrackToStorage(newId, newTrackAudioFile, (pct) =>
+      const uploadRes = await uploadAudioTrackToFirestore(newId, newTrackAudioFile, (pct) =>
         setUploadProgress(Math.max(10, pct))
       );
       cloudUploadOk = uploadRes.cloudSynced;
@@ -929,7 +929,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       }
 
       setUploadProgress(65);
-      const uploadRes = await uploadAudioTrackToStorage(trackId, file, (pct) =>
+      const uploadRes = await uploadAudioTrackToFirestore(trackId, file, (pct) =>
         setUploadProgress(Math.max(65, Math.min(98, pct)))
       );
 
