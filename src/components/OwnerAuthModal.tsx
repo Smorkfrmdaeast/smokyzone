@@ -19,7 +19,6 @@ import {
   setupOwnerPasscode,
   loginOwnerWithPasscode,
   loginOwnerWithEmailPassword,
-  loginOwnerWithGoogle,
   sendOwnerPasswordReset,
   getRateLimitStatus,
 } from '../utils/authManager';
@@ -44,7 +43,6 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
   const [showPasscodePanel, setShowPasscodePanel] = useState(false);
   const [isFirstTimeSetup, setIsFirstTimeSetup] = useState(() => !hasOwnerPasscodeConfigured());
   const [isLoading, setIsLoading] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [unauthorizedHost, setUnauthorizedHost] = useState<string | null>(null);
   const [copiedHost, setCopiedHost] = useState(false);
@@ -108,7 +106,7 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
   if (!isOpen) return null;
 
   const handleForgotPassword = async () => {
-    if (isLoading || isGoogleLoading) return;
+    if (isLoading) return;
     setErrorMsg('');
     setSuccessMsg('');
     setIsLoading(true);
@@ -122,22 +120,9 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
     }
   };
 
-  const handleGoogleSignIn = async () => {
-    if (isLoading || isGoogleLoading) return;
-    setErrorMsg('');
-    setSuccessMsg('');
-    setIsGoogleLoading(true);
-    try {
-      await loginOwnerWithGoogle({ forceAccountChooser: true });
-    } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Google sign-in failed.');
-      setIsGoogleLoading(false);
-    }
-  };
-
   const handleEmailPasswordSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isLoading || isGoogleLoading) return;
+    if (isLoading) return;
     setErrorMsg('');
     setSuccessMsg('');
     setIsLoading(true);
@@ -155,7 +140,7 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
 
   const handlePasscodeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (rateLimitSeconds > 0 || isLoading || isGoogleLoading) return;
+    if (rateLimitSeconds > 0 || isLoading) return;
 
     setErrorMsg('');
     setSuccessMsg('');
@@ -259,17 +244,6 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
             <Cloud className="w-3.5 h-3.5" />
             <span>Firebase Cloud Owner Access</span>
           </div>
-          <button
-            type="button"
-            onClick={handleGoogleSignIn}
-            disabled={isLoading || isGoogleLoading}
-            className="w-full min-h-[46px] mb-3 py-3 px-4 rounded-xl bg-white hover:bg-slate-100 disabled:opacity-60 text-slate-900 text-sm font-semibold transition-all flex items-center justify-center gap-2"
-          >
-            {isGoogleLoading ? 'Connecting to Google…' : 'Continue with Google'}
-          </button>
-          <p className="text-[11px] text-slate-400 text-center mb-3">
-            Use an approved owner Google account for secure Firebase cloud access.
-          </p>
           <form onSubmit={handleEmailPasswordSignIn} className="space-y-3">
             <div>
               <label htmlFor="firebase-owner-email" className="block text-[11px] font-mono text-slate-400 uppercase mb-1.5">Owner Email</label>
@@ -306,21 +280,21 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
             <button
               type="button"
               onClick={handleForgotPassword}
-              disabled={isLoading || isGoogleLoading}
+              disabled={isLoading}
               className="w-full min-h-[42px] text-sm font-semibold text-[#60A5FA] hover:text-white underline underline-offset-4 disabled:opacity-50"
             >
               {isLoading ? 'Please wait…' : 'Forgot password? Email me a reset link'}
             </button>
             <button
               type="submit"
-              disabled={isLoading || isGoogleLoading}
+              disabled={isLoading}
               className="w-full min-h-[46px] py-3 px-4 rounded-xl bg-[#1E90FF] hover:bg-[#1873cc] disabled:opacity-60 text-white text-sm font-semibold transition-all shadow-lg shadow-[#1E90FF]/25"
             >
               {isLoading ? 'Verifying Firebase account…' : 'Sign in with Email & Password'}
             </button>
           </form>
           <p className="text-[11px] text-slate-400 leading-relaxed">
-            Authenticates directly with Firebase for cloud Firestore and Storage access.
+            Authenticates with Firebase for secure owner sign-in and Firestore cloud publishing.
           </p>
         </div>
 
@@ -428,7 +402,7 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
 
                 <button
                   type="submit"
-                  disabled={isLoading || isGoogleLoading || rateLimitSeconds > 0}
+                  disabled={isLoading || rateLimitSeconds > 0}
                   className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 disabled:opacity-60 text-white text-xs font-semibold transition-all cursor-pointer"
                 >
                   {isLoading
