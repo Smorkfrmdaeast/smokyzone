@@ -7,17 +7,14 @@ import {
   RefreshCw,
   Terminal,
   Database,
-  HardDrive,
   User as UserIcon,
   Copy,
 } from 'lucide-react';
 import { app, auth, firebaseConfig } from '../firebase';
 import {
   FIRESTORE_DATABASE_ID,
-  FIREBASE_STORAGE_BUCKET,
   OWNER_EMAIL_DISPLAY,
   testFirestoreConnection,
-  testStorageConnection,
   checkOwnerAdminStatusDoc,
   hasFirebaseGoogleOwnerSession,
   hasActivePasscodeSession,
@@ -26,7 +23,6 @@ import {
   getUserPrimaryEmail,
   getUidIdentityCache,
   FirestoreConnectionStatus,
-  StorageConnectionStatus,
 } from '../utils/siteStore';
 import { resolveFirebaseUserIdentity } from '../utils/authManager';
 
@@ -40,7 +36,6 @@ export interface FirebaseDiagnosticReport {
     appId: string;
     authDomain: string;
     firestoreDatabaseId: string;
-    storageBucket: string;
     messagingSenderId: string;
     apiKeyConfigured: boolean;
     apiKeyPreview: string;
@@ -71,7 +66,6 @@ export interface FirebaseDiagnosticReport {
       error?: string;
     };
   };
-  storage: StorageConnectionStatus;
 }
 
 interface FirebaseDiagnosticsProps {
@@ -111,9 +105,8 @@ export const runFirebaseConsoleDiagnostics = async (
     await resolveFirebaseUserIdentity(auth.currentUser).catch(() => null);
   }
 
-  const [firestoreStatus, storageStatus, adminStatusDoc] = await Promise.all([
+  const [firestoreStatus, adminStatusDoc] = await Promise.all([
     testFirestoreConnection(),
-    testStorageConnection(),
     auth.currentUser && hasFirebaseGoogleOwnerSession()
       ? checkOwnerAdminStatusDoc()
       : Promise.resolve(undefined),
@@ -130,7 +123,6 @@ export const runFirebaseConsoleDiagnostics = async (
       appId: firebaseConfig.appId || '(missing)',
       authDomain: firebaseConfig.authDomain || '(missing)',
       firestoreDatabaseId: FIRESTORE_DATABASE_ID,
-      storageBucket: FIREBASE_STORAGE_BUCKET,
       messagingSenderId: firebaseConfig.messagingSenderId || '(missing)',
       apiKeyConfigured: Boolean(rawKey),
       apiKeyPreview: rawKey ? `${rawKey.slice(0, 8)}...(${rawKey.length} chars)` : '(missing)',
@@ -140,21 +132,19 @@ export const runFirebaseConsoleDiagnostics = async (
       ...firestoreStatus,
       ...(adminStatusDoc ? { adminStatusDoc } : {}),
     },
-    storage: storageStatus,
   };
 
   console.groupCollapsed(
     `[SmokyZone Firebase Diagnostics] (${triggerSource}) · Project: ${report.appConfig.projectId} · Auth: ${
       report.currentUser.email || 'signed-out'
-    } · Firestore: ${report.firestore.success ? 'OK' : 'ERR'} · Storage: ${report.storage.status}`
+    } · Firestore: ${report.firestore.success ? 'OK' : 'ERR'}`
   );
   console.log('1. Active Firebase App Config:', report.appConfig, { rawAppOptions: app.options });
   console.log('2. Current Firebase User:', report.currentUser, { currentUserObject: auth.currentUser });
   console.log('3. Firestore Connection Status:', report.firestore);
-  console.log('4. Storage Connection Status:', report.storage);
   if (!report.currentUser.firebaseGoogleOwnerReady) {
     console.info(
-      `Note: Cloud Firestore & Storage writes require Google Sign-In as ${OWNER_EMAIL_DISPLAY} (verified email).`
+      `Note: Cloud Firestore writes require verified owner sign-in as ${OWNER_EMAIL_DISPLAY} (verified email).`
     );
   }
   console.groupEnd();
@@ -241,7 +231,7 @@ export const FirebaseDiagnostics: React.FC<FirebaseDiagnosticsProps> = ({
             <Terminal className="w-4 h-4 text-[#1E90FF]" /> Firebase Console Diagnostics
           </h3>
           <p className="text-[11px] text-slate-400">
-            Logs active Firebase config, current user object, Firestore DB, and Storage bucket status to the browser console.
+            Logs active Firebase config, current user object, and Firestore database status to the browser console.
           </p>
         </div>
 
@@ -366,32 +356,7 @@ export const FirebaseDiagnostics: React.FC<FirebaseDiagnosticsProps> = ({
             )}
           </div>
 
-          {/* Storage Status Card */}
-          <div className="p-3 rounded-xl bg-[#050811] border border-white/10 space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-white font-bold">
-                <HardDrive className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Storage Status</span>
-              </span>
-              {report.storage.status === 'connected' ? (
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-              ) : (
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
-              )}
-            </div>
-            <p className="text-[11px] text-slate-300 break-all">
-              Bucket: <span className="text-cyan-300">{report.storage.bucket}</span>
-            </p>
-            <p className="text-[11px] text-slate-300">
-              Status:{' '}
-              <span className={report.storage.status === 'connected' ? 'text-emerald-400' : 'text-amber-300'}>
-                {report.storage.status} ({report.storage.latencyMs}ms)
-              </span>
-            </p>
-            {report.storage.message && (
-              <p className="text-[10px] text-slate-400 break-words">{report.storage.message}</p>
-            )}
-          </div>
+
         </div>
       ) : (
         <div className="p-3 rounded-xl bg-[#050811] border border-white/10 text-xs font-mono text-slate-400">
