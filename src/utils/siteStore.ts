@@ -2229,10 +2229,10 @@ export const isUserAdminAuthenticated = (): boolean => {
     return true;
   }
 
-  // 2. Check active Firebase Google owner session
+  // 2. Accept only an approved, email-verified Firebase owner session.
   const email = getUserPrimaryEmail(auth.currentUser);
-  if (email && isVerifiedOwnerEmail(email)) {
-    setVerifiedOwnerSessionCache(email);
+  if (email && isVerifiedOwnerEmail(email) && isFirebaseUserEmailVerified(auth.currentUser)) {
+    setVerifiedOwnerSessionCache(email, auth.currentUser?.uid);
     return true;
   }
 
