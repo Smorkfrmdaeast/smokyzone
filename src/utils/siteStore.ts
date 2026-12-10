@@ -127,7 +127,6 @@ export interface CloudSyncState {
   error?: string | null;
   latencyMs?: number;
   targetDb: string;
-  targetBucket?: string;
   integrityStatus?: IntegrityStatus;
   verifiedCount?: number;
   storageStatus?: 'idle' | 'uploading' | 'ready' | 'error';
@@ -446,7 +445,6 @@ let currentSyncState: CloudSyncState = {
   activeItem: null,
   error: null,
   targetDb: FIRESTORE_DATABASE_ID,
-  targetBucket: FIREBASE_STORAGE_BUCKET,
   firebaseAuthVerified: false,
   firebaseAuthEmail: null,
 };
@@ -462,7 +460,6 @@ export const updateCloudSyncState = (update: Partial<CloudSyncState>): CloudSync
     ...currentSyncState,
     ...update,
     targetDb: FIRESTORE_DATABASE_ID,
-    targetBucket: FIREBASE_STORAGE_BUCKET,
     firebaseAuthVerified: hasVerifiedFirebaseOwnerSession(),
     firebaseAuthEmail: getUserPrimaryEmail(auth.currentUser),
   };
