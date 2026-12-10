@@ -15,7 +15,7 @@ import {
 import { db, auth, storage, firebaseConfig } from '../firebase';
 import { signOut } from 'firebase/auth';
 import { arrayUnion, doc, getDoc, getDocFromServer, setDoc, updateDoc, deleteDoc, onSnapshot, collection, writeBatch } from 'firebase/firestore';
-import { ref, uploadBytesResumable, getDownloadURL, deleteObject, getMetadata } from 'firebase/storage';
+import { ref, deleteObject, getMetadata } from 'firebase/storage';
 
 const DB_NAME = 'smokyzone_db';
 const DB_VERSION = 1;
@@ -740,89 +740,7 @@ function inferUploadContentType(
   return 'application/octet-stream';
 }
 
-export const uploadFileToFirebaseStorage = async (
-  storagePath: string,
-  fileOrBlobOrDataUrl: File | Blob | string,
-  mimeType?: string,
-  onProgress?: (pct: number) => void
-): Promise<StorageUploadResult> => {
-  if (!hasVerifiedFirebaseOwnerSession()) {
-    throw new Error(
-      `Google Sign-In (${OWNER_EMAIL_DISPLAY}) is required before uploading to Firebase Storage.`
-    );
-  }
-
-  // Ensure cross-service owner doc in Firestore exists before hitting Storage rules
-  await ensureOwnerAdminStatusDoc().catch((err) => {
-    console.warn('[SmokyZone Storage] Could not pre-sync system/admin_status doc:', err);
-  });
-
-  const blob =
-    typeof fileOrBlobOrDataUrl === 'string'
-      ? dataUrlToBlob(fileOrBlobOrDataUrl, mimeType)
-      : fileOrBlobOrDataUrl;
-
-  const fileName = fileOrBlobOrDataUrl instanceof File ? fileOrBlobOrDataUrl.name : undefined;
-  const contentType = inferUploadContentType(storagePath, mimeType, blob.type, fileName);
-  const storageRef = ref(storage, storagePath);
-
-  updateCloudSyncState({
-    status: 'syncing',
-    storageStatus: 'uploading',
-    activeItem: `Uploading to Storage (${storagePath.split('/').pop()})`,
-    error: null,
-  });
-
-  try {
-    const result = await new Promise<StorageUploadResult>((resolve, reject) => {
-      const task = uploadBytesResumable(storageRef, blob, {
-        contentType,
-        cacheControl: 'public, max-age=31536000',
-      });
-
-      task.on(
-        'state_changed',
-        (snapshot) => {
-          if (snapshot.totalBytes > 0 && onProgress) {
-            const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-            onProgress(pct);
-          }
-        },
-        (error) => reject(error),
-        async () => {
-          try {
-            const downloadUrl = await getDownloadURL(task.snapshot.ref);
-            resolve({
-              downloadUrl,
-              storagePath,
-              bytes: task.snapshot.totalBytes || blob.size,
-              contentType,
-            });
-          } catch (urlErr) {
-            reject(urlErr);
-          }
-        }
-      );
-    });
-
-    updateCloudSyncState({
-      storageStatus: 'ready',
-      error: null,
-    });
-    return result;
-  } catch (err) {
-    const mapped = mapFirebaseStorageError(err);
-    updateCloudSyncState({
-      status: 'error',
-      storageStatus: 'error',
-      activeItem: `Storage Upload (${storagePath.split('/').pop()})`,
-      error: mapped,
-    });
-    throw new Error(mapped);
-  }
-};
-
-export const uploadAudioTrackToStorage = async (
+export const uploadAudioTrackToFirestore = async (
   trackId: string,
   file: File,
   onProgress?: (pct: number) => void
@@ -1543,7 +1461,7 @@ export const generatePlaylistCodeSnippet = (playlist: MusicTrack[]): string => {
 
 /**
  * Persists the current playlist through the authenticated Firestore site configuration.
- * Audio binaries are uploaded separately to Firebase Storage by uploadAudioTrackToStorage.
+ * Audio binaries are stored as chunked documents in Firestore via uploadAudioTrackToFirestore.
  * This intentionally does not attempt to write into the deployed application's source files.
  */
 export const syncPlaylistToCloud = async (
