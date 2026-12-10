@@ -16,7 +16,6 @@ import {
   getCloudSyncState,
   testFirestoreConnection,
   FIRESTORE_DATABASE_ID,
-  FIREBASE_STORAGE_BUCKET,
 } from '../utils/siteStore';
 
 interface SyncIndicatorProps {
@@ -293,14 +292,14 @@ export const SyncIndicator: React.FC<SyncIndicatorProps> = ({
                 </div>
               )}
               <div className="flex items-center justify-between text-[11px] pt-1 border-t border-white/5">
-                <span className="text-slate-400">Cloud Auth:</span>
+                <span className="text-slate-400">Owner Auth:</span>
                 <span
                   className={`font-semibold ${
                     syncState.firebaseAuthVerified ? 'text-emerald-400' : 'text-amber-400'
                   }`}
                 >
                   {syncState.firebaseAuthVerified
-                    ? `Google Verified (${syncState.firebaseAuthEmail || 'owner'})`
+                    ? `Verified Owner (${syncState.firebaseAuthEmail || 'owner'})`
                     : 'Local Passcode Only (Writes Locked)'}
                 </span>
               </div>
@@ -315,16 +314,13 @@ export const SyncIndicator: React.FC<SyncIndicatorProps> = ({
             {/* Target Firestore Database & Storage Details */}
             <div className="p-2.5 rounded-xl bg-[#040814] border border-white/5 space-y-1">
               <span className="text-[10px] text-slate-400 uppercase tracking-wider block">
-                Target Database &amp; Storage
+                Target Firestore Database
               </span>
               <p className="text-[11px] text-[#1E90FF] font-bold font-mono break-all leading-tight">
                 {FIRESTORE_DATABASE_ID}
               </p>
-              <p className="text-[10px] text-cyan-300 font-mono break-all leading-tight">
-                Bucket: {FIREBASE_STORAGE_BUCKET}
-              </p>
               <p className="text-[10px] text-slate-400 pt-1 leading-relaxed">
-                Stores audio/video binaries in Firebase Storage (`media_items` pointers) and site state (`site_content/global_v1`) with IndexedDB caching.
+                Stores chunked audio/video/image media in Firestore (`media_items`) and site state (`site_content/global_v1`), with IndexedDB caching.
               </p>
             </div>
 
