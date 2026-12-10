@@ -124,64 +124,80 @@ export const fileToBase64 = (file: File): Promise<string> => {
  */
 export const compressImageFile = (
   file: File,
-  maxWidth = 1280,
-  maxHeight = 1280,
-  quality = 0.82
+  maxWidth = 1600,
+  maxHeight = 1600,
+  quality = 0.84
 ): Promise<string> => {
   return new Promise((resolve, reject) => {
-    // If not an image (e.g. video or audio), read as direct DataURL
     if (!file.type.startsWith('image/')) {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
+      reject(new Error('Please select an image file.'));
       return;
     }
 
-    const img = new Image();
     const blobUrl = URL.createObjectURL(file);
+    const img = new Image();
 
-    img.onload = () => {
+    img.onload = async () => {
       URL.revokeObjectURL(blobUrl);
-      let { width, height } = img;
-
-      if (width > maxWidth || height > maxHeight) {
-        if (width / height > maxWidth / maxHeight) {
-          height = Math.round((height * maxWidth) / width);
-          width = maxWidth;
-        } else {
-          width = Math.round((width * maxHeight) / height);
-          height = maxHeight;
+      try {
+        const originalWidth = img.naturalWidth || img.width;
+        const originalHeight = img.naturalHeight || img.height;
+        if (!originalWidth || !originalHeight) {
+          throw new Error('The selected photo could not be decoded. Please choose another photo.');
         }
+
+        const MAX_BYTES = 1.9 * 1024 * 1024; // Leave headroom below Firestore's 2 MB image limit.
+        let scale = Math.min(1, maxWidth / originalWidth, maxHeight / originalHeight);
+        let currentQuality = quality;
+
+        for (let attempt = 0; attempt < 12; attempt += 1) {
+          const width = Math.max(1, Math.round(originalWidth * scale));
+          const height = Math.max(1, Math.round(originalHeight * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) throw new Error('Your browser could not prepare this photo for upload.');
+
+          // JPEG has no transparency; use a clean white background for transparent images.
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, width, height);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const blob = await new Promise<Blob | null>((blobResolve) => {
+            canvas.toBlob(blobResolve, 'image/jpeg', currentQuality);
+          });
+          if (!blob) throw new Error('Photo compression failed in this browser.');
+
+          if (blob.size <= MAX_BYTES) {
+            const dataUrl = await new Promise<string>((dataResolve, dataReject) => {
+              const reader = new FileReader();
+              reader.onload = () => dataResolve(reader.result as string);
+              reader.onerror = () => dataReject(new Error('Could not prepare the compressed photo.'));
+              reader.readAsDataURL(blob);
+            });
+            resolve(dataUrl);
+            return;
+          }
+
+          if (currentQuality > 0.48) {
+            currentQuality = Math.max(0.48, currentQuality - 0.08);
+          } else {
+            scale *= 0.82;
+          }
+        }
+
+        throw new Error('This photo is unusually large or detailed and could not be reduced below 2 MB. Please choose a smaller image.');
+      } catch (error) {
+        reject(error instanceof Error ? error : new Error('Photo compression failed.'));
       }
-
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-
-      if (!ctx) {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-        return;
-      }
-
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, 0, 0, width, height);
-
-      const dataUrl = canvas.toDataURL('image/jpeg', quality);
-      resolve(dataUrl);
     };
 
     img.onerror = () => {
       URL.revokeObjectURL(blobUrl);
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
+      reject(new Error('This photo format could not be opened by your browser. Please choose a JPG or PNG photo.'));
     };
 
     img.src = blobUrl;
