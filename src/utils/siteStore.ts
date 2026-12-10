@@ -12,10 +12,9 @@ import {
   PortfolioProject,
   UnfilteredThought,
 } from '../data';
-import { db, auth, storage, firebaseConfig } from '../firebase';
+import { db, auth, firebaseConfig } from '../firebase';
 import { signOut } from 'firebase/auth';
 import { arrayUnion, doc, getDoc, getDocFromServer, setDoc, updateDoc, deleteDoc, onSnapshot, collection, writeBatch } from 'firebase/firestore';
-import { ref, deleteObject, getMetadata } from 'firebase/storage';
 
 const DB_NAME = 'smokyzone_db';
 const DB_VERSION = 1;
@@ -138,8 +137,6 @@ export interface CloudSyncState {
 
 export const FIRESTORE_DATABASE_ID =
   firebaseConfig.firestoreDatabaseId || '(default)';
-export const FIREBASE_STORAGE_BUCKET =
-  firebaseConfig.storageBucket || 'smoky-zone-2026.firebasestorage.app';
 const SYNC_STATE_STORAGE_KEY = 'smokyzone_firestore_last_sync_v1';
 
 export const formatMediaLabel = (key: string): string => {
@@ -546,78 +543,6 @@ export const testFirestoreConnection = async (): Promise<FirestoreConnectionStat
   }
 };
 
-export const testStorageConnection = async (): Promise<StorageConnectionStatus> => {
-  const start = performance.now();
-  try {
-    const probeRef = ref(storage, 'audio/_diagnostic_ping');
-    await getMetadata(probeRef);
-    const latency = Math.round(performance.now() - start);
-    updateCloudSyncState({ storageStatus: 'ready' });
-    return {
-      status: 'connected',
-      reachable: true,
-      bucket: FIREBASE_STORAGE_BUCKET,
-      latencyMs: latency,
-      message: 'Storage bucket reachable and probe object metadata read succeeded.',
-    };
-  } catch (err) {
-    const latency = Math.round(performance.now() - start);
-    const code = (err as { code?: string })?.code || '';
-    const msg = err instanceof Error ? err.message : String(err);
-
-    if (code === 'storage/object-not-found' || msg.includes('storage/object-not-found')) {
-      updateCloudSyncState({ storageStatus: 'ready' });
-      return {
-        status: 'connected',
-        reachable: true,
-        bucket: FIREBASE_STORAGE_BUCKET,
-        latencyMs: latency,
-        code,
-        message: 'Bucket reachable and public read rule allowed (probe object does not exist, which is expected).',
-      };
-    }
-
-    if (code === 'storage/unauthorized' || code === 'storage/unauthenticated' || msg.includes('storage/unauthorized')) {
-      updateCloudSyncState({ storageStatus: 'error' });
-      return {
-        status: 'unauthorized',
-        reachable: true,
-        bucket: FIREBASE_STORAGE_BUCKET,
-        latencyMs: latency,
-        code,
-        message: 'Bucket responded, but Storage Security Rules denied access (deploy storage.rules and verify Google owner auth).',
-      };
-    }
-
-    if (code === 'storage/bucket-not-found' || msg.includes('storage/bucket-not-found')) {
-      updateCloudSyncState({ storageStatus: 'error' });
-      return {
-        status: 'bucket_not_found',
-        reachable: false,
-        bucket: FIREBASE_STORAGE_BUCKET,
-        latencyMs: latency,
-        code,
-        message: `Bucket ${FIREBASE_STORAGE_BUCKET} was not found. Enable Firebase Storage in Firebase Console for smoky-zone-2026.`,
-      };
-    }
-
-    const isOffline =
-      (typeof navigator !== 'undefined' && navigator.onLine === false) ||
-      msg.toLowerCase().includes('network') ||
-      msg.toLowerCase().includes('offline');
-
-    updateCloudSyncState({ storageStatus: 'error' });
-    return {
-      status: isOffline ? 'offline' : 'error',
-      reachable: false,
-      bucket: FIREBASE_STORAGE_BUCKET,
-      latencyMs: latency,
-      code: code || undefined,
-      message: msg,
-    };
-  }
-};
-
 export interface MediaUploadResult {
   cloudSynced: boolean;
   localUrl: string;
@@ -684,21 +609,6 @@ function blobToDataUrl(blob: Blob): Promise<string> {
     reader.onerror = reject;
     reader.readAsDataURL(blob);
   });
-}
-
-function mapFirebaseStorageError(err: unknown): string {
-  const code = (err as { code?: string })?.code || '';
-  const msg = err instanceof Error ? err.message : String(err);
-  if (code === 'storage/unauthorized' || msg.includes('storage/unauthorized')) {
-    return `Firebase Storage denied upload (storage/unauthorized). Verify Firebase email/password sign-in (${OWNER_EMAIL_DISPLAY}), ensure system/admin_status exists in Firestore, and verify storage.rules are deployed on ${FIREBASE_STORAGE_BUCKET}.`;
-  }
-  if (code === 'storage/unauthenticated' || msg.includes('storage/unauthenticated')) {
-    return `Firebase Google Sign-In (${OWNER_EMAIL_DISPLAY}) is required to upload to Firebase Storage.`;
-  }
-  if (code === 'storage/bucket-not-found' || msg.includes('storage/bucket-not-found')) {
-    return `Firebase Storage bucket (${FIREBASE_STORAGE_BUCKET}) is not provisioned yet in Firebase Console for solid-rush-vn2tx.`;
-  }
-  return msg;
 }
 
 export interface StorageUploadResult {
@@ -1100,11 +1010,7 @@ export const removeMediaItem = async (key: string): Promise<void> => {
       const docRef = doc(db, 'media_items', sanitizedKey);
       const existingSnap = await getDoc(docRef);
       const existingData = existingSnap.exists() ? existingSnap.data() : null;
-      const storagePath = existingData?.storagePath as string | undefined;
-      if (storagePath) {
-        await deleteObject(ref(storage, storagePath)).catch(() => {});
-      }
-      const chunkCount = existingData?.isChunked === true ? Number(existingData.chunkCount || 0) : 0;
+          const chunkCount = existingData?.isChunked === true ? Number(existingData.chunkCount || 0) : 0;
       if (chunkCount > 0 && chunkCount <= 100) {
         await Promise.all(
           Array.from({ length: chunkCount }, (_, i) =>
@@ -1283,7 +1189,7 @@ export const publishCurrentConfigToCloud = async (configToPublish?: SiteConfig):
     const mime = value.match(/^data:([^;,]+)/i)?.[1] || fallbackMime;
     const result = await setMediaItem(key, value, mime);
     if (!result.cloudSynced || !result.downloadUrl) {
-      throw new Error(result.warning || `Could not upload ${key} to Firebase Storage.`);
+      throw new Error(result.warning || `Could not publish ${key} to Firestore media storage.`);
     }
     return result.downloadUrl;
   };
@@ -1295,7 +1201,7 @@ export const publishCurrentConfigToCloud = async (configToPublish?: SiteConfig):
   });
 
   try {
-    // Move legacy inline media to Storage before writing the small Firestore config.
+    // Move legacy inline media into Firestore media chunks before writing the small Firestore config.
     const [playlist, videoClips, brandPhotoEntries, projectPhotoEntries, projects, walkinPhoto] = await Promise.all([
       Promise.all(targetConfig.playlist.map(async (track) => ({
         ...track,
