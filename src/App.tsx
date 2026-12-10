@@ -13,6 +13,7 @@ import {
   isUserAdminAuthenticated,
   getUserPrimaryEmail,
   isVerifiedOwnerEmail,
+  isFirebaseUserEmailVerified,
   markFirebaseAuthInitialized,
   setVerifiedOwnerSessionCache,
 } from './utils/siteStore';
@@ -223,7 +224,7 @@ export const App: React.FC = () => {
         const identity = await resolveFirebaseUserIdentity(user);
         email = identity.email;
       }
-      const isAuth = Boolean(email && isVerifiedOwnerEmail(email)) || isUserAdminAuthenticated();
+      const isAuth = Boolean(email && isVerifiedOwnerEmail(email) && isFirebaseUserEmailVerified(user)) || isUserAdminAuthenticated();
       console.info('[SmokyZone Auth] App onAuthStateChanged:', {
         email,
         isAuth,
