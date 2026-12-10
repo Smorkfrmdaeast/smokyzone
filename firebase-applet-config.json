@@ -5,5 +5,6 @@
   "authDomain": "smoky-zone-2026.firebaseapp.com",
   "storageBucket": "smoky-zone-2026.firebasestorage.app",
   "messagingSenderId": "1059829175123",
-  "measurementId": ""
+  "measurementId": "",
+  "firestoreDatabaseId": "(default)"
 }
