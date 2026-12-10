@@ -47,7 +47,7 @@ export const getStoredPhoto = (key: string): string | null => {
   }
 };
 
-export const setStoredPhoto = async (key: string, base64Url: string): Promise<void> => {
+export const setStoredPhoto = async (key: string, base64Url: string, cloudAlreadySynced = false): Promise<void> => {
   try {
     localStorage.setItem(`${STORAGE_PREFIX}${key}`, base64Url);
     localStorage.setItem(`smokyzone_media_${key}`, base64Url);
@@ -55,11 +55,12 @@ export const setStoredPhoto = async (key: string, base64Url: string): Promise<vo
     console.warn('Storage write error:', err);
   }
 
-  // Sync to cloud (Firebase Storage + Firestore metadata) first to obtain clean HTTPS downloadUrl
-  const uploadResult = await setMediaItem(key, base64Url, 'image/jpeg');
-  const persistedUrl = uploadResult.downloadUrl || base64Url;
+  // Upload only when the caller has not already published this image to Firestore.
+  // Admin uploads publish first so the media pointer is available before local caching.
+  const uploadResult = cloudAlreadySynced ? null : await setMediaItem(key, base64Url, 'image/jpeg');
+  const persistedUrl = uploadResult?.downloadUrl || base64Url;
 
-  if (uploadResult.downloadUrl) {
+  if (uploadResult?.downloadUrl) {
     try {
       localStorage.setItem(`${STORAGE_PREFIX}${key}`, uploadResult.downloadUrl);
       localStorage.setItem(`smokyzone_media_${key}`, uploadResult.downloadUrl);
