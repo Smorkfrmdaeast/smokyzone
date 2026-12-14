@@ -163,7 +163,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   const [newShortCategory, setNewShortCategory] = useState<'drill' | 'eastern' | 'street' | 'studio'>('drill');
   const [newShortArtist, setNewShortArtist] = useState('');
   const [newShortTag, setNewShortTag] = useState('0:05 Loop');
-  const [newShortVideoSrc, setNewShortVideoSrc] = useState<string | null>(null);
+  const [newShortVideoFile, setNewShortVideoFile] = useState<File | null>(null);
   const [newShortThumbnail, setNewShortThumbnail] = useState<string | null>(null);
 
   // New Project Form State
@@ -415,38 +415,72 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       return;
     }
 
+    if (isUploading) return;
     const newId = `short_${Date.now()}`;
-    if (newShortVideoSrc) {
-      await setMediaItem(`video_clip_${newId}`, newShortVideoSrc, 'video/mp4');
+    setIsUploading(true);
+    setUploadProgress(5);
+
+    try {
+      // Publish each media asset once, then store only its small Firestore key
+      // in the site config. Never place a multi-megabyte Base64 video in config.
+      const thumbnailResult = await setMediaItem(
+        `video_clip_thumb_${newId}`,
+        newShortThumbnail,
+        'image/jpeg',
+        (pct) => setUploadProgress(Math.max(5, Math.round(pct * 0.35)))
+      );
+      if (!thumbnailResult.cloudSynced || !thumbnailResult.downloadUrl) {
+        throw new Error(thumbnailResult.warning || 'The short-video cover could not be published to Firestore.');
+      }
+
+      let videoSrc: string | undefined;
+      if (newShortVideoFile) {
+        const videoResult = await setMediaItem(
+          `video_clip_${newId}`,
+          newShortVideoFile,
+          newShortVideoFile.type || 'video/mp4',
+          (pct) => setUploadProgress(35 + Math.round(pct * 0.6))
+        );
+        if (!videoResult.cloudSynced || !videoResult.downloadUrl) {
+          throw new Error(videoResult.warning || 'The short video could not be published to Firestore.');
+        }
+        videoSrc = videoResult.downloadUrl;
+      }
+
+      const newClip: VideoClipItem = {
+        id: newId,
+        title: newShortTitle.trim(),
+        subtitle: newShortArtist.trim() || 'Eastern Drill & Culture',
+        category: newShortCategory,
+        thumbnail: thumbnailResult.downloadUrl,
+        duration: '0:05',
+        description: 'Exclusive raw moment recorded in Eastern Nigeria.',
+        tag: newShortTag.trim() || 'Official Clip',
+        views: '1.2K',
+        artistOrTopic: newShortArtist.trim() || 'Smork Culture',
+        videoSrc,
+      };
+
+      const nextConfig = {
+        ...config,
+        videoClips: [...config.videoClips, newClip],
+      };
+      setConfig(nextConfig);
+      saveStoredConfig(nextConfig);
+
+      setNewShortTitle('');
+      setNewShortArtist('');
+      setNewShortVideoFile(null);
+      setNewShortThumbnail(null);
+      setIsAddingShort(false);
+      setUploadProgress(100);
+      showToast('New short video and cover published to Firestore!');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Short-video upload failed. Your existing clips were not changed.', 'error');
+    } finally {
+      setIsUploading(false);
+      setTimeout(() => setUploadProgress(null), 600);
     }
-
-    const newClip: VideoClipItem = {
-      id: newId,
-      title: newShortTitle.trim(),
-      subtitle: newShortArtist.trim() || 'Eastern Drill & Culture',
-      category: newShortCategory,
-      thumbnail: newShortThumbnail,
-      duration: '0:05',
-      description: 'Exclusive raw moment recorded in Eastern Nigeria.',
-      tag: newShortTag.trim() || 'Official Clip',
-      views: '1.2K',
-      artistOrTopic: newShortArtist.trim() || 'Smork Culture',
-      videoSrc: newShortVideoSrc || undefined,
-    };
-
-    const updated = {
-      ...config,
-      videoClips: [...config.videoClips, newClip],
-    };
-    setConfig(updated);
-    saveStoredConfig(updated);
-
-    setNewShortTitle('');
-    setNewShortArtist('');
-    setNewShortVideoSrc(null);
-    setNewShortThumbnail(null);
-    setIsAddingShort(false);
-    showToast('New cultural short added to Smoky Zone!');
   };
 
   const handleDeleteShort = (clipId: string) => {
@@ -612,10 +646,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       setNewTrackAudioBlobUrl(objUrl);
 
       setUploadProgress(50);
-      const [meta, base64] = await Promise.all([
-        extractAudioMetadataFromFile(file, objUrl),
-        fileToBase64(file),
-      ]);
+      const meta = await extractAudioMetadataFromFile(file, objUrl);
 
       setNewTrackTitle(meta.title);
       setNewTrackArtist(meta.artist);
@@ -917,10 +948,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     try {
       setUploadProgress(50);
       const objUrl = URL.createObjectURL(file);
-      const [meta, base64] = await Promise.all([
-        extractAudioMetadataFromFile(file, objUrl),
-        fileToBase64(file),
-      ]);
+      const meta = await extractAudioMetadataFromFile(file, objUrl);
       try {
         URL.revokeObjectURL(objUrl);
       } catch {
@@ -1739,13 +1767,12 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                         onChange={async (e) => {
                           const file = e.target.files?.[0];
                           if (file) {
-                            const b64 = await fileToBase64(file);
-                            setNewShortVideoSrc(b64);
+                            setNewShortVideoFile(file);
                           }
                         }}
                         className="hidden"
                       />
-                      <span>{newShortVideoSrc ? 'Video File Attached' : 'Upload 5s Video File (Optional)'}</span>
+                      <span>{newShortVideoFile ? 'Video File Attached' : 'Upload 5s Video File (Optional)'}</span>
                     </label>
                   </div>
 
