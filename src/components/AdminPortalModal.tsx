@@ -658,7 +658,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
         `${meta.genreMatch.genre} (${Math.round(meta.genreMatch.confidence * 100)}% match) — ${meta.genreMatch.reason}`
       );
 
-      setNewTrackAudioSrc(base64);
+      setNewTrackAudioSrc('selected-file');
       setUploadProgress(100);
       setTimeout(() => setUploadProgress(null), 600);
       showToast(
@@ -977,7 +977,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       // Trigger instant live update across audio components
       window.dispatchEvent(
         new CustomEvent('smokyzone_media_change', {
-          detail: { key: `audio_track_${trackId}`, data: uploadRes.downloadUrl || base64 },
+          detail: { key: `audio_track_${trackId}`, data: uploadRes.downloadUrl || `audio_track_${trackId}` },
         })
       );
 
