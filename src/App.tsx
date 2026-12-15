@@ -54,8 +54,6 @@ import {
   Lock,
   Camera,
   Users,
-  BriefcaseBusiness,
-  AtSign,
   MessageCircle,
   Music2,
   Globe,
@@ -77,11 +75,11 @@ const getSocialIcon = (name: string) => {
   if (value.includes('tiktok')) return Music2;
   if (value.includes('youtube')) return Play;
   if (value.includes('facebook')) return Users;
-  if (value.includes('linkedin')) return BriefcaseBusiness;
+  if (value.includes('linkedin')) return Laptop;
   if (value.includes('github')) return Code2;
   if (value.includes('whatsapp') || value.includes('discord')) return MessageCircle;
   if (value.includes('telegram')) return Send;
-  if (value.includes('twitter') || value === 'x') return AtSign;
+  if (value.includes('twitter') || value === 'x') return MessageSquare;
   if (value.includes('email')) return Mail;
   return Globe;
 };
@@ -508,7 +506,7 @@ export const App: React.FC = () => {
                     className="hover:text-[#1E90FF] transition-colors"
                     title="X (Twitter)"
                   >
-                    <AtSign className="" />
+                    <MessageSquare className="" />
                   </a>
                 </div>
               </div>
