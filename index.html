@@ -69,7 +69,37 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Montserrat:wght@700;800;900&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   </head>
   <body class="bg-[#050811] text-[#94a3b8] font-['Plus_Jakarta_Sans',sans-serif] antialiased selection:bg-[#1E90FF] selection:text-white">
-    <div id="root"></div>
+    <div id="root">
+      <!-- Semantic first-response content for crawlers and visitors before React starts.
+           React replaces this fallback with the full interactive application on startup. -->
+      <main id="seo-prerender">
+        <header>
+          <h1>SMOKY ZONE — The Official Digital Home of SMORK</h1>
+          <p><strong>SMORK FROM THE EAST.</strong> One Mind. Different Worlds. One Authentic Journey.</p>
+        </header>
+        <section aria-labelledby="about-smork">
+          <h2 id="about-smork">Meet SMORK</h2>
+          <p>SMOKY ZONE is the official digital home of Ifeanyi Emmanuel Nnamani, known as SMORK and @Smorkfrmdaeast. Explore his work, creative projects, technology, music commentary, entertainment and stories from Eastern Nigeria.</p>
+        </section>
+        <section aria-labelledby="smork-tech">
+          <h2 id="smork-tech">SMORK Tech</h2>
+          <p>Explore web development, digital projects and phone software servicing. Contact SMORK to discuss a project or service request.</p>
+        </section>
+        <section aria-labelledby="smork-unfiltered">
+          <h2 id="smork-unfiltered">SMORK Unfiltered</h2>
+          <p>Real-life thoughts, personal experiences, mindset and everyday stories, shared with an authentic voice from the East.</p>
+        </section>
+        <section aria-labelledby="celebrity-smork">
+          <h2 id="celebrity-smork">Celebrity SMORK</h2>
+          <p>Music reactions, artist conversations, entertainment discoveries and creative video content.</p>
+        </section>
+        <section aria-labelledby="connect-smork">
+          <h2 id="connect-smork">Connect with SMORK</h2>
+          <p>Follow @Smorkfrmdaeast and connect for collaborations, creative projects and service enquiries.</p>
+          <p><a href="https://www.tiktok.com/@Smorkfrmdaeast">TikTok</a> · <a href="https://x.com/Smorkfrmdaeast">X</a> · <a href="https://youtube.com/@Smorkfrmdaeast">YouTube</a> · <a href="https://instagram.com/Smorkfrmdaeast1">Instagram</a></p>
+        </section>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
