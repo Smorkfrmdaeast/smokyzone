@@ -1420,6 +1420,15 @@ export const initCloudSync = (): (() => void) => {
   if (syncInitialized || typeof window === 'undefined') {
     return () => {};
   }
+
+  // Search crawlers do not need a persistent Firestore watch channel. The
+  // public page already has local/default content, so avoid opening streaming
+  // database connections during Google rendering and URL inspection.
+  const userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  if (/Googlebot|Google-InspectionTool|AdsBot-Google/i.test(userAgent)) {
+    return () => {};
+  }
+
   syncInitialized = true;
 
   // Startup connection validation against configured named Firestore database

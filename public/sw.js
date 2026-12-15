@@ -1,20 +1,19 @@
 // Smoky Zone Audio & App Service Worker
 // Provides offline asset caching, background audio synchronization, and cross-tab command routing.
 
-const CACHE_NAME = 'smokyzone-cache-v2';
+const CACHE_NAME = 'smokyzone-cache-v3';
 const AUDIO_CACHE_NAME = 'smokyzone-audio-cache-v1';
 
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/favicon.svg',
-  '/music/gunna_on_one_tonight.mp3',
-  '/music/Gunna - on one tonight [Official Visualizer].mp3',
   '/images/celebrity_smork.jpg',
   '/images/drill_culture.jpg',
   '/images/street_party.jpg',
   '/images/StockCake-Neon Music Studio_1758587212.jpg',
   '/images/StockCake-Neon Dance Silhouette_1758587304.jpg',
+  '/images/workspace_flashing.jpg',
 ];
 
 // Broadcast channel for instantaneous cross-context messaging
