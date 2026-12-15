@@ -52,14 +52,12 @@ import {
   Radio,
   Music,
   Lock,
-  Instagram,
-  Youtube,
-  Facebook,
-  Linkedin,
-  Github,
+  Camera,
+  Users,
+  BriefcaseBusiness,
+  AtSign,
   MessageCircle,
   Music2,
-  Twitter,
   Globe,
   Mail,
 } from 'lucide-react';
@@ -75,15 +73,15 @@ const NotFoundPage = React.lazy(() => import('./components/NotFoundPage').then((
 
 const getSocialIcon = (name: string) => {
   const value = name.toLowerCase();
-  if (value.includes('instagram')) return Instagram;
+  if (value.includes('instagram')) return Camera;
   if (value.includes('tiktok')) return Music2;
-  if (value.includes('youtube')) return Youtube;
-  if (value.includes('facebook')) return Facebook;
-  if (value.includes('linkedin')) return Linkedin;
-  if (value.includes('github')) return Github;
+  if (value.includes('youtube')) return Play;
+  if (value.includes('facebook')) return Users;
+  if (value.includes('linkedin')) return BriefcaseBusiness;
+  if (value.includes('github')) return Code2;
   if (value.includes('whatsapp') || value.includes('discord')) return MessageCircle;
   if (value.includes('telegram')) return Send;
-  if (value.includes('twitter') || value === 'x') return Twitter;
+  if (value.includes('twitter') || value === 'x') return AtSign;
   if (value.includes('email')) return Mail;
   return Globe;
 };
@@ -474,7 +472,7 @@ export const App: React.FC = () => {
                     className="hover:text-[#1E90FF] transition-colors"
                     title="YouTube"
                   >
-                    <Youtube className="" />
+                    <Play className="" />
                   </a>
                   <a
                     href={instagramLink}
@@ -483,7 +481,7 @@ export const App: React.FC = () => {
                     className="hover:text-[#1E90FF] transition-colors"
                     title="Instagram (@Smorkfrmdaeast1)"
                   >
-                    <Instagram className="" />
+                    <Camera className="" />
                   </a>
                   <a
                     href={facebookLink}
@@ -492,7 +490,7 @@ export const App: React.FC = () => {
                     className="hover:text-[#1E90FF] transition-colors"
                     title="Facebook (@Smorkfrmdaeast1)"
                   >
-                    <Facebook className="" />
+                    <Users className="" />
                   </a>
                   <a
                     href={activeWhatsAppUrl}
@@ -510,7 +508,7 @@ export const App: React.FC = () => {
                     className="hover:text-[#1E90FF] transition-colors"
                     title="X (Twitter)"
                   >
-                    <Twitter className="" />
+                    <AtSign className="" />
                   </a>
                 </div>
               </div>
