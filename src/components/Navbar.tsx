@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Menu, X, ArrowUpRight } from 'lucide-react';
+import { Menu, X, ArrowUpRight, SlidersHorizontal } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../firebase';
 import { isUserAdminAuthenticated } from '../utils/siteStore';
@@ -100,7 +100,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, onOpenAdmin }) => {
               title="Smoky Zone Owner Studio (Authenticated Owner)"
               aria-label="Open Site Control"
             >
-              <i className="fa-solid fa-sliders text-sm" />
+              <SlidersHorizontal className="w-4 h-4" />
             </button>
           )}
           <button
