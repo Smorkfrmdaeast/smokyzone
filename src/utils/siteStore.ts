@@ -1874,32 +1874,11 @@ export const initCloudSync = (): (() => void) => {
     });
 
     const handleOnlineRecovery = () => {
+      const wasOffline = firestoreOfflineUntil > 0;
       firestoreOfflineUntil = 0;
       firestoreOfflineWarned = false;
-      // Re-fetch on recovery so visitors receive the latest published content.
-      void getDoc(docRef).then(async (snapshot) => {
-        if (snapshot.exists()) {
-          const cloudConfig = snapshot.data() as Partial<SiteConfig>;
-          const localConfig = getStoredConfig();
-          if (cloudConfig) {
-            const merged = { ...localConfig, ...cloudConfig } as SiteConfig;
-            try { localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(merged)); } catch { /* ignore */ }
-            window.dispatchEvent(new CustomEvent('smokyzone_config_change', { detail: merged }));
-          }
-        }
-      }).catch((error) => handleFirestoreError(error, OperationType.GET, 'site_content/global_v1'));
-      void getDocs(mediaColRef).then((snapshot) => {
-        for (const change of snapshot.docChanges()) {
-          if (change.type === 'added' || change.type === 'modified') {
-            const data = change.doc.data();
-            const key = data.key || change.doc.id;
-            if (!change.doc.id.includes('_chunk_') && (data.downloadUrl || data.data)) {
-              const dataUrl = (data.downloadUrl || data.data) as string;
-              window.dispatchEvent(new CustomEvent('smokyzone_media_change', { detail: { key, data: dataUrl } }));
-            }
-          }
-        }
-      }).catch((error) => handleFirestoreError(error, OperationType.GET, 'media_items'));
+      // Retry the normal verified one-time hydration after connectivity returns.
+      if (wasOffline) window.location.reload();
     };
     window.addEventListener('online', handleOnlineRecovery);
     window.addEventListener('focus', handleOnlineRecovery);
