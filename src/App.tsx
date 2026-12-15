@@ -310,11 +310,9 @@ export const App: React.FC = () => {
     : SMORK_BIO.aboutStory;
 
   useEffect(() => {
-    const titleText = siteConfig.labels.heroTitle
-      ? `SMOKY ZONE — ${siteConfig.labels.heroTitle} | Ifeanyi Emmanuel Nnamani`
-      : 'SMOKY ZONE — The Official Digital Home of SMORK | Ifeanyi Emmanuel Nnamani';
-    document.title = titleText;
-  }, [siteConfig.labels.heroTitle]);
+    // Keep the browser title consistent with the canonical homepage metadata.
+    document.title = 'SMOKY ZONE | Official Website of SMORK';
+  }, []);
 
   const handleContactSubmit = (e: React.FormEvent) => {
     e.preventDefault();
