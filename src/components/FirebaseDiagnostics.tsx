@@ -182,6 +182,10 @@ export const FirebaseDiagnostics: React.FC<FirebaseDiagnosticsProps> = ({
   }, []);
 
   useEffect(() => {
+    // This component is mounted headlessly on public pages. Do not run
+    // Firestore/Storage diagnostic requests unless the debug panel is enabled.
+    if (!showDebugPanel) return;
+
     let active = true;
 
     const scheduleDiagnostics = (reason: string, delayMs = 150) => {
@@ -227,7 +231,7 @@ export const FirebaseDiagnostics: React.FC<FirebaseDiagnosticsProps> = ({
         window.clearTimeout(debounceTimerRef.current);
       }
     };
-  }, [executeDiagnostics]);
+  }, [executeDiagnostics, showDebugPanel]);
 
   if (!showDebugPanel) {
     return null;
