@@ -1444,6 +1444,7 @@ export const App: React.FC = () => {
                   dynamicUrl = `mailto:${activeEmail}`;
                   dynamicHandle = activeEmail;
                 }
+                const SocialIcon = getSocialIcon(p.name);
                 return (
                   <a
                     key={p.name}
