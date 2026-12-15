@@ -479,7 +479,7 @@ export const App: React.FC = () => {
                     target="_blank"
                     rel="noreferrer"
                     className="hover:text-[#1E90FF] transition-colors"
-                    title="Instagram (@Smorkfrmdaeast1)"
+                    title="Camera (@Smorkfrmdaeast1)"
                   >
                     <Camera className="" />
                   </a>
@@ -488,7 +488,7 @@ export const App: React.FC = () => {
                     target="_blank"
                     rel="noreferrer"
                     className="hover:text-[#1E90FF] transition-colors"
-                    title="Facebook (@Smorkfrmdaeast1)"
+                    title="Users (@Smorkfrmdaeast1)"
                   >
                     <Users className="" />
                   </a>
@@ -976,7 +976,7 @@ export const App: React.FC = () => {
                       rel="noreferrer"
                       className="px-4 py-2 rounded-xl bg-black/60 hover:bg-red-600 text-slate-200 hover:text-white border border-white/10 hover:border-red-600 text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer shadow"
                     >
-                      <Youtube className="text-sm" />
+                      <Play className="text-sm" />
                       <span>YouTube</span>
                     </a>
 
@@ -986,8 +986,8 @@ export const App: React.FC = () => {
                       rel="noreferrer"
                       className="px-4 py-2 rounded-xl bg-black/60 hover:bg-pink-600 text-slate-200 hover:text-white border border-white/10 hover:border-pink-600 text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer shadow"
                     >
-                      <Instagram className="text-sm" />
-                      <span>Instagram</span>
+                      <Camera className="text-sm" />
+                      <span>Camera</span>
                     </a>
 
                     <a
@@ -996,8 +996,8 @@ export const App: React.FC = () => {
                       rel="noreferrer"
                       className="px-4 py-2 rounded-xl bg-black/60 hover:bg-blue-600 text-slate-200 hover:text-white border border-white/10 hover:border-blue-600 text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer shadow"
                     >
-                      <Facebook className="text-sm" />
-                      <span>Facebook</span>
+                      <Users className="text-sm" />
+                      <span>Users</span>
                     </a>
 
                     <a
