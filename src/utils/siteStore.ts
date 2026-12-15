@@ -14,7 +14,7 @@ import {
 } from '../data';
 import { db, auth, storage, firebaseConfig } from '../firebase';
 import { signOut } from 'firebase/auth';
-import { arrayUnion, doc, getDoc, getDocFromServer, setDoc, updateDoc, deleteDoc, onSnapshot, collection, writeBatch } from 'firebase/firestore';
+import { arrayUnion, doc, getDoc, getDocFromServer, setDoc, updateDoc, deleteDoc, collection, getDocs, writeBatch } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL, deleteObject, getMetadata } from 'firebase/storage';
 
 const DB_NAME = 'smokyzone_db';
@@ -1601,15 +1601,12 @@ export const initCloudSync = (): (() => void) => {
   }
   syncInitialized = true;
 
-  // Startup connection validation against configured named Firestore database
-  void testFirestoreConnection();
+  // Public pages use one-time Firestore reads; they do not need long-lived Listen channels.
 
   try {
-    // 1. Listen to global configuration document changes
+    // 1. Fetch the latest global configuration once for this page view.
     const docRef = doc(db, 'site_content', 'global_v1');
-    const unsubConfig = onSnapshot(
-      docRef,
-      async (snapshot) => {
+    void getDoc(docRef).then(async (snapshot) => {
         firestoreOfflineUntil = 0;
         firestoreOfflineWarned = false;
         if (snapshot.exists()) {
@@ -1730,21 +1727,17 @@ export const initCloudSync = (): (() => void) => {
             });
           }
         }
-      },
-      (error) => {
-        if (isFirestoreOfflineError(error)) {
-          firestoreOfflineUntil = Date.now() + 20_000;
-        } else {
-          handleFirestoreError(error, OperationType.GET, 'site_content/global_v1');
-        }
+    }).catch((error) => {
+      if (isFirestoreOfflineError(error)) {
+        firestoreOfflineUntil = Date.now() + 20_000;
+      } else {
+        handleFirestoreError(error, OperationType.GET, 'site_content/global_v1');
       }
-    );
+    });
 
-    // 2. Listen to real-time media changes (photos, videos, MP3s) with staged integrity verification
+    // 2. Fetch the current media catalog once; avoid a persistent Listen channel for public crawlers.
     const mediaColRef = collection(db, 'media_items');
-    const unsubMedia = onSnapshot(
-      mediaColRef,
-      async (snapshot) => {
+    void getDocs(mediaColRef).then(async (snapshot) => {
         firestoreOfflineUntil = 0;
         firestoreOfflineWarned = false;
         for (const change of snapshot.docChanges()) {
@@ -1872,26 +1865,48 @@ export const initCloudSync = (): (() => void) => {
             );
           }
         }
-      },
-      (error) => {
-        if (isFirestoreOfflineError(error)) {
-          firestoreOfflineUntil = Date.now() + 20_000;
-        } else {
-          handleFirestoreError(error, OperationType.GET, 'media_items');
-        }
+    }).catch((error) => {
+      if (isFirestoreOfflineError(error)) {
+        firestoreOfflineUntil = Date.now() + 20_000;
+      } else {
+        handleFirestoreError(error, OperationType.GET, 'media_items');
       }
-    );
+    });
 
     const handleOnlineRecovery = () => {
       firestoreOfflineUntil = 0;
       firestoreOfflineWarned = false;
+      // Re-fetch on recovery so visitors receive the latest published content.
+      void getDoc(docRef).then(async (snapshot) => {
+        if (snapshot.exists()) {
+          const cloudConfig = snapshot.data() as Partial<SiteConfig>;
+          const localConfig = getStoredConfig();
+          if (cloudConfig) {
+            const merged = { ...localConfig, ...cloudConfig } as SiteConfig;
+            try { localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(merged)); } catch { /* ignore */ }
+            window.dispatchEvent(new CustomEvent('smokyzone_config_change', { detail: merged }));
+          }
+        }
+      }).catch((error) => handleFirestoreError(error, OperationType.GET, 'site_content/global_v1'));
+      void getDocs(mediaColRef).then((snapshot) => {
+        for (const change of snapshot.docChanges()) {
+          if (change.type === 'added' || change.type === 'modified') {
+            const data = change.doc.data();
+            const key = data.key || change.doc.id;
+            if (!change.doc.id.includes('_chunk_') && (data.downloadUrl || data.data)) {
+              const dataUrl = (data.downloadUrl || data.data) as string;
+              window.dispatchEvent(new CustomEvent('smokyzone_media_change', { detail: { key, data: dataUrl } }));
+            }
+          }
+        }
+      }).catch((error) => handleFirestoreError(error, OperationType.GET, 'media_items'));
     };
     window.addEventListener('online', handleOnlineRecovery);
+    window.addEventListener('focus', handleOnlineRecovery);
 
     return () => {
-      unsubConfig();
-      unsubMedia();
       window.removeEventListener('online', handleOnlineRecovery);
+      window.removeEventListener('focus', handleOnlineRecovery);
     };
   } catch (err) {
     if (!isFirestoreOfflineError(err)) {
