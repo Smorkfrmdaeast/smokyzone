@@ -52,6 +52,16 @@ import {
   Radio,
   Music,
   Lock,
+  Instagram,
+  Youtube,
+  Facebook,
+  Linkedin,
+  Github,
+  MessageCircle,
+  Music2,
+  Twitter,
+  Globe,
+  Mail,
 } from 'lucide-react';
 
  // Keep heavy media/admin interfaces out of the initial visitor bundle.
@@ -62,6 +72,21 @@ const CelebrityVideoModal = React.lazy(() => import('./components/CelebrityVideo
 const OwnerAuthModal = React.lazy(() => import('./components/OwnerAuthModal').then((module) => ({ default: module.OwnerAuthModal })));
 const AdminPortalModal = React.lazy(() => import('./components/AdminPortalModal').then((module) => ({ default: module.AdminPortalModal })));
 const NotFoundPage = React.lazy(() => import('./components/NotFoundPage').then((module) => ({ default: module.NotFoundPage })));
+
+const getSocialIcon = (name: string) => {
+  const value = name.toLowerCase();
+  if (value.includes('instagram')) return Instagram;
+  if (value.includes('tiktok')) return Music2;
+  if (value.includes('youtube')) return Youtube;
+  if (value.includes('facebook')) return Facebook;
+  if (value.includes('linkedin')) return Linkedin;
+  if (value.includes('github')) return Github;
+  if (value.includes('whatsapp') || value.includes('discord')) return MessageCircle;
+  if (value.includes('telegram')) return Send;
+  if (value.includes('twitter') || value === 'x') return Twitter;
+  if (value.includes('email')) return Mail;
+  return Globe;
+};
 
 export const App: React.FC = () => {
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(getStoredConfig());
@@ -404,7 +429,7 @@ export const App: React.FC = () => {
                   rel="noreferrer"
                   className="px-6 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold uppercase tracking-wider transition-all shadow-lg shadow-emerald-600/30 flex items-center gap-2 cursor-pointer"
                 >
-                  <i className="fa-brands fa-whatsapp text-base" /> Chat on WhatsApp
+                  <MessageCircle className="text-base" /> Chat on WhatsApp
                 </a>
 
                 <button
@@ -440,7 +465,7 @@ export const App: React.FC = () => {
                     className="hover:text-[#1E90FF] transition-colors"
                     title="TikTok"
                   >
-                    <i className="fa-brands fa-tiktok" />
+                    <Music2 className="" />
                   </a>
                   <a
                     href={youtubeLink}
@@ -449,7 +474,7 @@ export const App: React.FC = () => {
                     className="hover:text-[#1E90FF] transition-colors"
                     title="YouTube"
                   >
-                    <i className="fa-brands fa-youtube" />
+                    <Youtube className="" />
                   </a>
                   <a
                     href={instagramLink}
@@ -458,7 +483,7 @@ export const App: React.FC = () => {
                     className="hover:text-[#1E90FF] transition-colors"
                     title="Instagram (@Smorkfrmdaeast1)"
                   >
-                    <i className="fa-brands fa-instagram" />
+                    <Instagram className="" />
                   </a>
                   <a
                     href={facebookLink}
@@ -467,7 +492,7 @@ export const App: React.FC = () => {
                     className="hover:text-[#1E90FF] transition-colors"
                     title="Facebook (@Smorkfrmdaeast1)"
                   >
-                    <i className="fa-brands fa-facebook" />
+                    <Facebook className="" />
                   </a>
                   <a
                     href={activeWhatsAppUrl}
@@ -476,7 +501,7 @@ export const App: React.FC = () => {
                     className="hover:text-[#1E90FF] transition-colors"
                     title="WhatsApp"
                   >
-                    <i className="fa-brands fa-whatsapp" />
+                    <MessageCircle className="" />
                   </a>
                   <a
                     href={xLink}
@@ -485,7 +510,7 @@ export const App: React.FC = () => {
                     className="hover:text-[#1E90FF] transition-colors"
                     title="X (Twitter)"
                   >
-                    <i className="fa-brands fa-x-twitter" />
+                    <Twitter className="" />
                   </a>
                 </div>
               </div>
@@ -943,7 +968,7 @@ export const App: React.FC = () => {
                       rel="noreferrer"
                       className="px-4 py-2 rounded-xl bg-black/60 hover:bg-[#1E90FF] text-slate-200 hover:text-white border border-white/10 hover:border-[#1E90FF] text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer shadow"
                     >
-                      <i className="fa-brands fa-tiktok text-sm" />
+                      <Music2 className="text-sm" />
                       <span>TikTok @Smorkfrmdaeast</span>
                     </a>
 
@@ -953,7 +978,7 @@ export const App: React.FC = () => {
                       rel="noreferrer"
                       className="px-4 py-2 rounded-xl bg-black/60 hover:bg-red-600 text-slate-200 hover:text-white border border-white/10 hover:border-red-600 text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer shadow"
                     >
-                      <i className="fa-brands fa-youtube text-sm" />
+                      <Youtube className="text-sm" />
                       <span>YouTube</span>
                     </a>
 
@@ -963,7 +988,7 @@ export const App: React.FC = () => {
                       rel="noreferrer"
                       className="px-4 py-2 rounded-xl bg-black/60 hover:bg-pink-600 text-slate-200 hover:text-white border border-white/10 hover:border-pink-600 text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer shadow"
                     >
-                      <i className="fa-brands fa-instagram text-sm" />
+                      <Instagram className="text-sm" />
                       <span>Instagram</span>
                     </a>
 
@@ -973,7 +998,7 @@ export const App: React.FC = () => {
                       rel="noreferrer"
                       className="px-4 py-2 rounded-xl bg-black/60 hover:bg-blue-600 text-slate-200 hover:text-white border border-white/10 hover:border-blue-600 text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer shadow"
                     >
-                      <i className="fa-brands fa-facebook text-sm" />
+                      <Facebook className="text-sm" />
                       <span>Facebook</span>
                     </a>
 
@@ -983,7 +1008,7 @@ export const App: React.FC = () => {
                       rel="noreferrer"
                       className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer shadow"
                     >
-                      <i className="fa-brands fa-whatsapp text-sm" />
+                      <MessageCircle className="text-sm" />
                       <span>WhatsApp VIP</span>
                     </a>
                   </div>
@@ -1261,7 +1286,7 @@ export const App: React.FC = () => {
                     rel="noreferrer"
                     className="flex items-center gap-3 p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-900/40 transition-colors cursor-pointer"
                   >
-                    <i className="fa-brands fa-whatsapp text-2xl text-emerald-400" />
+                    <MessageCircle className="text-2xl text-emerald-400" />
                     <div>
                       <p className="text-xs font-mono uppercase tracking-wider text-emerald-400 font-bold">
                         WhatsApp (Fastest)
@@ -1428,7 +1453,7 @@ export const App: React.FC = () => {
                     className="p-4 rounded-xl bg-[#0F1D38]/50 hover:bg-[#0F1D38] border border-white/5 hover:border-[#1E90FF]/40 transition-all flex flex-col justify-between group cursor-pointer"
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <i className={`${p.iconClass} text-lg text-slate-300 group-hover:text-[#1E90FF] transition-colors`} />
+                      <SocialIcon className="w-5 h-5 text-slate-300 group-hover:text-[#1E90FF] transition-colors" />
                       <ExternalLink className="w-3 h-3 text-slate-500 group-hover:text-white transition-colors" />
                     </div>
                     <div>
