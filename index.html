@@ -63,6 +63,61 @@
         ]
       }
     </script>
+    <style>
+      /* Paint a clean, responsive first screen before the React app takes over. */
+      html, body { margin: 0; min-height: 100%; background: #050811; color: #cbd5e1; }
+      #seo-prerender {
+        box-sizing: border-box; width: min(1120px, calc(100% - 40px));
+        margin: 0 auto; padding: 104px 0 64px;
+        color: #cbd5e1; font: 400 16px/1.7 'Plus Jakarta Sans', Arial, sans-serif;
+      }
+      #seo-prerender * { box-sizing: border-box; }
+      #seo-prerender header {
+        min-height: 430px; display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(220px, 340px);
+        grid-template-areas: "intro portrait" "nav portrait";
+        align-content: center; align-items: center; gap: 22px 48px;
+        padding: 44px; border: 1px solid rgba(30,144,255,.24);
+        border-radius: 26px; background: linear-gradient(135deg,#0b1830 0%,#07101f 62%,#050b16 100%);
+        box-shadow: 0 20px 70px rgba(0,0,0,.28);
+      }
+      #seo-prerender header > h1 { grid-area: intro; margin: 0 0 14px; color: #f8fafc; font: 800 clamp(32px,5vw,56px)/1.08 'Outfit',Arial,sans-serif; letter-spacing: -.04em; }
+      #seo-prerender header > p { grid-area: intro; align-self: end; margin: 0; max-width: 620px; }
+      #seo-prerender header > p:first-of-type { align-self: start; margin-top: 4px; color: #60a5fa; font-size: 13px; letter-spacing: .12em; font-weight: 700; }
+      #seo-prerender header > p:nth-of-type(2) { align-self: end; margin-bottom: 62px; }
+      #seo-prerender header > nav { grid-area: nav; display: flex; flex-wrap: wrap; gap: 10px 18px; align-self: start; }
+      #seo-prerender a { color: #60a5fa; text-decoration: none; }
+      #seo-prerender a:hover { color: #bfdbfe; text-decoration: underline; }
+      #seo-prerender header > nav a { font-size: 13px; }
+      #seo-prerender header > img {
+        grid-area: portrait; width: 100%; height: auto; max-height: 360px;
+        aspect-ratio: 3/4; object-fit: cover; object-position: center 35%;
+        border: 1px solid rgba(30,144,255,.55); border-radius: 20px;
+        box-shadow: 0 12px 36px rgba(30,144,255,.12);
+      }
+      #seo-prerender section {
+        margin-top: 22px; padding: 28px 32px; border: 1px solid rgba(148,163,184,.12);
+        border-radius: 18px; background: #091222;
+      }
+      #seo-prerender h2 { margin: 0 0 12px; color: #f8fafc; font: 700 clamp(21px,3vw,28px)/1.2 'Outfit',Arial,sans-serif; }
+      #seo-prerender section p { margin: 10px 0 0; max-width: 850px; }
+      @media (max-width: 700px) {
+        #seo-prerender { width: min(100% - 28px, 540px); padding: 82px 0 36px; font-size: 14px; }
+        #seo-prerender header {
+          min-height: 0; grid-template-columns: minmax(0,1fr);
+          grid-template-areas: "intro" "nav" "portrait"; gap: 18px;
+          padding: 25px 21px; border-radius: 20px;
+        }
+        #seo-prerender header > h1 { font-size: clamp(31px,9vw,43px); line-height: 1.08; }
+        #seo-prerender header > p:first-of-type { margin-top: 0; }
+        #seo-prerender header > p:nth-of-type(2) { margin: 0; align-self: auto; }
+        #seo-prerender header > nav { gap: 9px 14px; }
+        #seo-prerender header > nav a { font-size: 12px; }
+        #seo-prerender header > img { width: min(100%, 340px); max-height: 430px; justify-self: center; }
+        #seo-prerender section { margin-top: 14px; padding: 22px 19px; }
+      }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preload" as="image" href="/images/celebrity_smork.jpg" fetchpriority="high">
