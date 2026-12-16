@@ -1482,10 +1482,10 @@ export const App: React.FC = () => {
                   dynamicUrl = siteConfig.labels.youtubeUrl;
                 } else if (p.name.toLowerCase().includes('instagram')) {
                   dynamicUrl = (siteConfig.labels.instagramUrl || 'https://instagram.com/Smorkfrmdaeast1').replace(/Smorkfrmdaeast(?!1)/gi, 'Smorkfrmdaeast1');
-                  dynamicHandle = '@Smorkfrmdaeast';
+                  dynamicHandle = '@Smorkfrmdaeast1';
                 } else if (p.name.toLowerCase().includes('facebook')) {
                   dynamicUrl = (siteConfig.labels.facebookUrl || 'https://facebook.com/Smorkfrmdaeast1').replace(/Smorkfrmdaeast(?!1)/gi, 'Smorkfrmdaeast1');
-                  dynamicHandle = '@Smorkfrmdaeast';
+                  dynamicHandle = '@Smorkfrmdaeast1';
                 } else if ((p.name.toLowerCase().includes('x') || p.name.toLowerCase().includes('twitter')) && siteConfig.labels.xTwitterUrl) {
                   dynamicUrl = siteConfig.labels.xTwitterUrl;
                 } else if (p.name.toLowerCase().includes('whatsapp')) {
