@@ -618,9 +618,9 @@ export const VIDEO_PREVIEW_CLIPS: VideoClipItem[] = [
 export const SOCIAL_PROFILES: SocialLink[] = [
   {
     name: 'Instagram',
-    url: 'https://instagram.com/Smorkfrmdaeast',
+    url: 'https://instagram.com/Smorkfrmdaeast1',
     iconClass: 'fa-brands fa-instagram',
-    handle: '@Smorkfrmdaeast',
+    handle: '@Smorkfrmdaeast1',
     description: 'Daily life, personal content, and updates',
   },
   {
@@ -646,9 +646,9 @@ export const SOCIAL_PROFILES: SocialLink[] = [
   },
   {
     name: 'Facebook',
-    url: 'https://facebook.com/Smorkfrmdaeast',
+    url: 'https://facebook.com/Smorkfrmdaeast1',
     iconClass: 'fa-brands fa-facebook',
-    handle: '@Smorkfrmdaeast',
+    handle: '@Smorkfrmdaeast1',
     description: 'Community updates and discussions',
   },
   {
