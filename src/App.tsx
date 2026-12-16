@@ -17,7 +17,8 @@ import {
   setVerifiedOwnerSessionCache,
 } from './utils/siteStore';
 import { initOwnerSessionGuard, resolveFirebaseUserIdentity } from './utils/authManager';
-import { auth } from './firebase';
+import { auth, db } from './firebase';
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
 import {
   SMORK_BIO,
@@ -111,6 +112,8 @@ export const App: React.FC = () => {
   const [contactEmail, setContactEmail] = useState<string>('');
   const [contactMessage, setContactMessage] = useState<string>('');
   const [formSubmitted, setFormSubmitted] = useState<boolean>(false);
+  const [isSubmittingContact, setIsSubmittingContact] = useState<boolean>(false);
+  const [contactSubmitError, setContactSubmitError] = useState<string>('');
 
   const handleOpenAdmin = () => {
     const authVerified = isOwnerSignedIn || isUserAdminAuthenticated();
@@ -314,24 +317,33 @@ export const App: React.FC = () => {
     document.title = 'SMOKY ZONE | Official Website of SMORK';
   }, []);
 
-  const handleContactSubmit = (e: React.FormEvent) => {
+  const handleContactSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!contactEmail || !contactMessage) return;
+    if (isSubmittingContact || !contactName.trim() || !contactEmail.trim() || !contactMessage.trim()) return;
 
-    // Direct mailto link for immediate contact
-    const subject = encodeURIComponent(`[Smoky Zone Inquiry] ${contactCategory} from ${contactName || 'Visitor'}`);
-    const body = encodeURIComponent(
-      `Name: ${contactName}\nEmail: ${contactEmail}\nCategory: ${contactCategory}\n\nMessage:\n${contactMessage}`
-    );
-    window.open(`mailto:${activeEmail}?subject=${subject}&body=${body}`, '_blank');
+    setIsSubmittingContact(true);
+    setContactSubmitError('');
+    try {
+      await addDoc(collection(db, 'enquiries'), {
+        name: contactName.trim(),
+        email: contactEmail.trim().toLowerCase(),
+        category: contactCategory,
+        message: contactMessage.trim(),
+        status: 'new',
+        source: 'website',
+        createdAt: serverTimestamp(),
+      });
 
-    setFormSubmitted(true);
-    setTimeout(() => {
+      setFormSubmitted(true);
       setContactName('');
       setContactEmail('');
       setContactMessage('');
-      setFormSubmitted(false);
-    }, 5000);
+    } catch (error) {
+      console.error('[SmokyZone Contact] Enquiry submission failed:', error);
+      setContactSubmitError('Your enquiry could not be sent right now. Please try again or contact Smork on WhatsApp.');
+    } finally {
+      setIsSubmittingContact(false);
+    }
   };
 
   const filteredServices = TECH_SERVICES.filter(
@@ -1317,10 +1329,10 @@ export const App: React.FC = () => {
                   <div className="py-12 text-center space-y-3">
                     <CheckCircle className="w-12 h-12 text-emerald-400 mx-auto" />
                     <h3 className="text-xl font-bold text-white font-['Outfit',sans-serif]">
-                      Message Prepared!
+                      Enquiry Received!
                     </h3>
                     <p className="text-sm text-slate-300">
-                      Your inquiry has been opened in your email client. Smork responds directly to all inquiries.
+                      Your message has been securely submitted. Smork will review your enquiry and get back to you.
                     </p>
                   </div>
                 ) : (
@@ -1388,11 +1400,17 @@ export const App: React.FC = () => {
                       </textarea>
                     </div>
 
+                    {contactSubmitError && (
+                      <p role="alert" className="text-sm text-red-300 bg-red-950/40 border border-red-500/30 rounded-lg px-3 py-2">
+                        {contactSubmitError}
+                      </p>
+                    )}
                     <button
                       type="submit"
-                      className="w-full py-3 rounded-xl bg-[#1E90FF] hover:bg-[#1873cc] text-white font-semibold text-xs uppercase tracking-wider transition-all shadow-lg shadow-[#1E90FF]/30 flex items-center justify-center gap-2 cursor-pointer"
+                      disabled={isSubmittingContact}
+                      className="w-full py-3 rounded-xl bg-[#1E90FF] hover:bg-[#1873cc] disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-xs uppercase tracking-wider transition-all shadow-lg shadow-[#1E90FF]/30 flex items-center justify-center gap-2 cursor-pointer"
                     >
-                      <Send className="w-4 h-4" /> Send Direct Inquiry
+                      <Send className="w-4 h-4" /> {isSubmittingContact ? 'Submitting…' : 'Send Direct Inquiry'}
                     </button>
                   </form>
                 )}
