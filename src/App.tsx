@@ -384,7 +384,7 @@ export const App: React.FC = () => {
     (p) => selectedProjectCategory === 'all' || p.category === selectedProjectCategory
   );
 
-  const sectionRoute = SECTION_ROUTE_ALIASES[currentPath.replace(/\\/$/, '')];
+  const sectionRoute = SECTION_ROUTE_ALIASES[(currentPath.endsWith('/') && currentPath !== '/' ? currentPath.slice(0, -1) : currentPath)];
 
   useEffect(() => {
     if (!sectionRoute) return;
