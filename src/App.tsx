@@ -70,6 +70,24 @@ const OwnerAuthModal = React.lazy(() => import('./components/OwnerAuthModal').th
 const AdminPortalModal = React.lazy(() => import('./components/AdminPortalModal').then((module) => ({ default: module.AdminPortalModal })));
 const NotFoundPage = React.lazy(() => import('./components/NotFoundPage').then((module) => ({ default: module.NotFoundPage })));
 
+const SocialBrandIcon: React.FC<{ brand: 'tiktok' | 'youtube' | 'instagram' | 'facebook' | 'whatsapp' | 'x' }> = ({ brand }) => {
+  const common = { width: 19, height: 19, viewBox: '0 0 24 24', fill: 'currentColor', 'aria-hidden': true as const };
+  switch (brand) {
+    case 'tiktok':
+      return <svg {...common}><path d="M19.6 7.1a6.7 6.7 0 0 1-4.1-1.4v8.1a5.8 5.8 0 1 1-5-5.7v3.1a2.7 2.7 0 1 0 1.9 2.6V2.5h3.1c.2 2 1.8 3.7 4.1 3.9v.7Z" /></svg>;
+    case 'youtube':
+      return <svg {...common}><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.7V8.3l6.3 3.7-6.3 3.7Z"/></svg>;
+    case 'instagram':
+      return <svg {...common}><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Zm0 2.2A2.8 2.8 0 0 0 4.2 7v10A2.8 2.8 0 0 0 7 19.8h10a2.8 2.8 0 0 0 2.8-2.8V7A2.8 2.8 0 0 0 17 4.2H7Zm5 2.3a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11Zm0 2.2a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6Zm5.8-3a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z"/></svg>;
+    case 'facebook':
+      return <svg {...common}><path d="M13.5 21v-8h2.7l.4-3.1h-3.1V8c0-.9.3-1.5 1.6-1.5h1.7V3.7c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2H7.3V13h2.8v8h3.4Z"/></svg>;
+    case 'whatsapp':
+      return <svg {...common}><path d="M12 2a9.8 9.8 0 0 0-8.4 14.8L2.3 22l5.3-1.4A9.9 9.9 0 1 0 12 2Zm0 17.8a8 8 0 0 1-4.1-1.1l-.3-.2-3.1.8.8-3-.2-.3A8 8 0 1 1 12 19.8Zm4.4-6c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.8c-.1.2-.3.2-.5.1a6.5 6.5 0 0 1-1.9-1.2 7 7 0 0 1-1.3-1.6c-.1-.2 0-.3.1-.4l.4-.5.2-.4c.1-.1 0-.3 0-.4l-.7-1.7c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.4c.1.2 1.6 2.5 3.9 3.4 1.4.6 1.9.6 2.6.5.4-.1 1.4-.6 1.6-1.1.2-.5.2-1 .1-1.1-.1-.1-.3-.2-.5-.3Z"/></svg>;
+    case 'x':
+      return <svg {...common}><path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3L12 14.7 5.6 22H2.4l7.3-8.4L1.8 2h6.5l4.5 6.7L18.9 2Zm-1.1 18h1.7L7.2 3.9H5.4L17.8 20Z"/></svg>;
+  }
+};
+
 const getSocialIcon = (name: string) => {
   const value = name.toLowerCase();
   if (value.includes('instagram')) return Camera;
@@ -83,6 +101,18 @@ const getSocialIcon = (name: string) => {
   if (value.includes('twitter') || value === 'x') return MessageSquare;
   if (value.includes('email')) return Mail;
   return Globe;
+};
+
+const SECTION_ROUTE_ALIASES: Record<string, string> = {
+  '/about': 'about',
+  '/tech': 'tech',
+  '/services': 'tech',
+  '/contact': 'contact',
+  '/portfolio': 'portfolio',
+  '/projects': 'portfolio',
+  '/music': 'celebrity',
+  '/celebrity': 'celebrity',
+  '/unfiltered': 'unfiltered',
 };
 
 export const App: React.FC = () => {
@@ -302,8 +332,8 @@ export const App: React.FC = () => {
   const activeEmail = siteConfig.labels.contactEmail || SMORK_BIO.email;
   const tiktokLink = siteConfig.labels.tiktokUrl || 'https://tiktok.com/@Smorkfrmdaeast';
   const youtubeLink = siteConfig.labels.youtubeUrl || 'https://youtube.com/@Smorkfrmdaeast';
-  const instagramLink = siteConfig.labels.instagramUrl || 'https://instagram.com/Smorkfrmdaeast1';
-  const facebookLink = siteConfig.labels.facebookUrl || 'https://facebook.com/Smorkfrmdaeast1';
+  const instagramLink = (siteConfig.labels.instagramUrl || 'https://instagram.com/Smorkfrmdaeast').replace(/Smorkfrmdaeast1/gi, 'Smorkfrmdaeast');
+  const facebookLink = (siteConfig.labels.facebookUrl || 'https://facebook.com/Smorkfrmdaeast').replace(/Smorkfrmdaeast1/gi, 'Smorkfrmdaeast');
   const xLink = siteConfig.labels.xTwitterUrl || 'https://x.com/Smorkfrmdaeast';
 
   const activeProjectsList = siteConfig.projects?.length ? siteConfig.projects : PORTFOLIO_PROJECTS;
@@ -354,10 +384,19 @@ export const App: React.FC = () => {
     (p) => selectedProjectCategory === 'all' || p.category === selectedProjectCategory
   );
 
+  const sectionRoute = SECTION_ROUTE_ALIASES[currentPath.replace(/\\/$/, '')];
+
+  useEffect(() => {
+    if (!sectionRoute) return;
+    window.history.replaceState(null, '', `/#${sectionRoute}`);
+    window.setTimeout(() => scrollTo(sectionRoute), 120);
+  }, [sectionRoute]);
+
   if (
     currentPath !== '/' &&
     currentPath !== '/admin' &&
     currentPath !== '/admin/' &&
+    !sectionRoute &&
     !currentPath.startsWith('/?') &&
     !currentPath.startsWith('/#')
   ) {
@@ -471,7 +510,7 @@ export const App: React.FC = () => {
                     className="hover:text-[#1E90FF] transition-colors"
                     title="TikTok"
                   >
-                    <Music2 className="" />
+                    <SocialBrandIcon brand="tiktok" />
                   </a>
                   <a
                     href={youtubeLink}
@@ -480,25 +519,25 @@ export const App: React.FC = () => {
                     className="hover:text-[#1E90FF] transition-colors"
                     title="YouTube"
                   >
-                    <Play className="" />
+                    <SocialBrandIcon brand="youtube" />
                   </a>
                   <a
                     href={instagramLink}
                     target="_blank"
                     rel="noreferrer"
                     className="hover:text-[#1E90FF] transition-colors"
-                    title="Instagram (@Smorkfrmdaeast1)"
+                    title="Instagram (@Smorkfrmdaeast)"
                   >
-                    <Camera className="" />
+                    <SocialBrandIcon brand="instagram" />
                   </a>
                   <a
                     href={facebookLink}
                     target="_blank"
                     rel="noreferrer"
                     className="hover:text-[#1E90FF] transition-colors"
-                    title="Facebook (@Smorkfrmdaeast1)"
+                    title="Facebook (@Smorkfrmdaeast)"
                   >
-                    <Users className="" />
+                    <SocialBrandIcon brand="facebook" />
                   </a>
                   <a
                     href={activeWhatsAppUrl}
@@ -507,7 +546,7 @@ export const App: React.FC = () => {
                     className="hover:text-[#1E90FF] transition-colors"
                     title="WhatsApp"
                   >
-                    <MessageCircle className="" />
+                    <SocialBrandIcon brand="whatsapp" />
                   </a>
                   <a
                     href={xLink}
@@ -516,7 +555,7 @@ export const App: React.FC = () => {
                     className="hover:text-[#1E90FF] transition-colors"
                     title="X (Twitter)"
                   >
-                    <MessageSquare className="" />
+                    <SocialBrandIcon brand="x" />
                   </a>
                 </div>
               </div>
@@ -1442,11 +1481,11 @@ export const App: React.FC = () => {
                 } else if (p.name.toLowerCase().includes('youtube') && siteConfig.labels.youtubeUrl) {
                   dynamicUrl = siteConfig.labels.youtubeUrl;
                 } else if (p.name.toLowerCase().includes('instagram')) {
-                  dynamicUrl = siteConfig.labels.instagramUrl || 'https://instagram.com/Smorkfrmdaeast1';
-                  dynamicHandle = '@Smorkfrmdaeast1';
+                  dynamicUrl = siteConfig.labels.instagramUrl || 'https://instagram.com/Smorkfrmdaeast';
+                  dynamicHandle = '@Smorkfrmdaeast';
                 } else if (p.name.toLowerCase().includes('facebook')) {
-                  dynamicUrl = siteConfig.labels.facebookUrl || 'https://facebook.com/Smorkfrmdaeast1';
-                  dynamicHandle = '@Smorkfrmdaeast1';
+                  dynamicUrl = siteConfig.labels.facebookUrl || 'https://facebook.com/Smorkfrmdaeast';
+                  dynamicHandle = '@Smorkfrmdaeast';
                 } else if ((p.name.toLowerCase().includes('x') || p.name.toLowerCase().includes('twitter')) && siteConfig.labels.xTwitterUrl) {
                   dynamicUrl = siteConfig.labels.xTwitterUrl;
                 } else if (p.name.toLowerCase().includes('whatsapp')) {
