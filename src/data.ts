@@ -76,7 +76,7 @@ export const SMORK_BIO = {
   fullName: 'Ifeanyi Emmanuel Nnamani',
   alias: 'SMORK',
   brandName: 'SMOKY ZONE',
-  handle: '@Smorkfrmdaeast1',
+  handle: '@Smorkfrmdaeast',
   origin: 'East of Nigeria',
   email: 'ifeanyinuels32@gmail.com',
   whatsapp: '+2349019071679',
@@ -618,9 +618,9 @@ export const VIDEO_PREVIEW_CLIPS: VideoClipItem[] = [
 export const SOCIAL_PROFILES: SocialLink[] = [
   {
     name: 'Instagram',
-    url: 'https://instagram.com/Smorkfrmdaeast1',
+    url: 'https://instagram.com/Smorkfrmdaeast',
     iconClass: 'fa-brands fa-instagram',
-    handle: '@Smorkfrmdaeast1',
+    handle: '@Smorkfrmdaeast',
     description: 'Daily life, personal content, and updates',
   },
   {
@@ -646,9 +646,9 @@ export const SOCIAL_PROFILES: SocialLink[] = [
   },
   {
     name: 'Facebook',
-    url: 'https://facebook.com/Smorkfrmdaeast1',
+    url: 'https://facebook.com/Smorkfrmdaeast',
     iconClass: 'fa-brands fa-facebook',
-    handle: '@Smorkfrmdaeast1',
+    handle: '@Smorkfrmdaeast',
     description: 'Community updates and discussions',
   },
   {
