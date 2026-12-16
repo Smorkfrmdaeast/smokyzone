@@ -332,8 +332,8 @@ export const App: React.FC = () => {
   const activeEmail = siteConfig.labels.contactEmail || SMORK_BIO.email;
   const tiktokLink = siteConfig.labels.tiktokUrl || 'https://tiktok.com/@Smorkfrmdaeast';
   const youtubeLink = siteConfig.labels.youtubeUrl || 'https://youtube.com/@Smorkfrmdaeast';
-  const instagramLink = (siteConfig.labels.instagramUrl || 'https://instagram.com/Smorkfrmdaeast').replace(/Smorkfrmdaeast1/gi, 'Smorkfrmdaeast');
-  const facebookLink = (siteConfig.labels.facebookUrl || 'https://facebook.com/Smorkfrmdaeast').replace(/Smorkfrmdaeast1/gi, 'Smorkfrmdaeast');
+  const instagramLink = (siteConfig.labels.instagramUrl || 'https://instagram.com/Smorkfrmdaeast1').replace(/Smorkfrmdaeast(?!1)/gi, 'Smorkfrmdaeast1');
+  const facebookLink = (siteConfig.labels.facebookUrl || 'https://facebook.com/Smorkfrmdaeast1').replace(/Smorkfrmdaeast(?!1)/gi, 'Smorkfrmdaeast1');
   const xLink = siteConfig.labels.xTwitterUrl || 'https://x.com/Smorkfrmdaeast';
 
   const activeProjectsList = siteConfig.projects?.length ? siteConfig.projects : PORTFOLIO_PROJECTS;
@@ -526,7 +526,7 @@ export const App: React.FC = () => {
                     target="_blank"
                     rel="noreferrer"
                     className="hover:text-[#1E90FF] transition-colors"
-                    title="Instagram (@Smorkfrmdaeast)"
+                    title="Instagram (@Smorkfrmdaeast1)"
                   >
                     <SocialBrandIcon brand="instagram" />
                   </a>
@@ -535,7 +535,7 @@ export const App: React.FC = () => {
                     target="_blank"
                     rel="noreferrer"
                     className="hover:text-[#1E90FF] transition-colors"
-                    title="Facebook (@Smorkfrmdaeast)"
+                    title="Facebook (@Smorkfrmdaeast1)"
                   >
                     <SocialBrandIcon brand="facebook" />
                   </a>
@@ -1481,10 +1481,10 @@ export const App: React.FC = () => {
                 } else if (p.name.toLowerCase().includes('youtube') && siteConfig.labels.youtubeUrl) {
                   dynamicUrl = siteConfig.labels.youtubeUrl;
                 } else if (p.name.toLowerCase().includes('instagram')) {
-                  dynamicUrl = siteConfig.labels.instagramUrl || 'https://instagram.com/Smorkfrmdaeast';
+                  dynamicUrl = (siteConfig.labels.instagramUrl || 'https://instagram.com/Smorkfrmdaeast1').replace(/Smorkfrmdaeast(?!1)/gi, 'Smorkfrmdaeast1');
                   dynamicHandle = '@Smorkfrmdaeast';
                 } else if (p.name.toLowerCase().includes('facebook')) {
-                  dynamicUrl = siteConfig.labels.facebookUrl || 'https://facebook.com/Smorkfrmdaeast';
+                  dynamicUrl = (siteConfig.labels.facebookUrl || 'https://facebook.com/Smorkfrmdaeast1').replace(/Smorkfrmdaeast(?!1)/gi, 'Smorkfrmdaeast1');
                   dynamicHandle = '@Smorkfrmdaeast';
                 } else if ((p.name.toLowerCase().includes('x') || p.name.toLowerCase().includes('twitter')) && siteConfig.labels.xTwitterUrl) {
                   dynamicUrl = siteConfig.labels.xTwitterUrl;
