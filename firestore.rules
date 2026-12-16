@@ -113,6 +113,44 @@ service cloud.firestore {
       allow read, write: if isOwner();
     }
 
+    // Public website enquiries: visitors may submit only validated new records.
+    // Nobody can publicly read, edit, or delete enquiries; owner/admin access is
+    // intentionally handled separately by the existing owner-only rules.
+    match /enquiries/{enquiryId} {
+      allow create: if request.resource.data.keys().hasOnly([
+          'name', 'email', 'category', 'message', 'status', 'source', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'name', 'email', 'category', 'message', 'status', 'source', 'createdAt'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+
+      allow read, write: if false;
+    }
+  }
+}
+)
+        && request.resource.data.category in [
+          'Phone Flashing & Software Resets',
+          'Business Website Development',
+          'Landing Page & Portfolio',
+          'Virtual Assistant Support',
+          'Content Creation / Music Collaboration',
+          'General Inquiry'
+        ]
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 10
+        && request.resource.data.message.size() <= 4000
+        && request.resource.data.status == 'new'
+        && request.resource.data.source == 'website'
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isOwner();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
