@@ -1122,6 +1122,15 @@ export const getStoredConfig = (): SiteConfig => {
     }));
     activeVideoClips.push(...savedVideoClips.filter((clip) => !defaultClipIds.has(clip.id)));
 
+    const savedProjects = Array.isArray(parsed.projects) ? parsed.projects as PortfolioProject[] : [];
+    const savedProjectsById = new Map(savedProjects.map((project) => [project.id, project]));
+    const defaultProjectIds = new Set(PORTFOLIO_PROJECTS.map((project) => project.id));
+    const activeProjects = PORTFOLIO_PROJECTS.map((project) => ({
+      ...project,
+      ...(savedProjectsById.get(project.id) || {}),
+    }));
+    activeProjects.push(...savedProjects.filter((project) => !defaultProjectIds.has(project.id)));
+
     const brandPhotos = {
       ...getDefaultConfig().brandPhotos,
       ...(parsed.brandPhotos || {}),
@@ -1135,7 +1144,7 @@ export const getStoredConfig = (): SiteConfig => {
       ...parsed,
       playlist: activePlaylist,
       videoClips: activeVideoClips,
-      projects: parsed.projects?.length ? parsed.projects : PORTFOLIO_PROJECTS,
+      projects: activeProjects,
       unfilteredThoughts: parsed.unfilteredThoughts?.length ? parsed.unfilteredThoughts : UNFILTERED_THOUGHTS,
       activityLogs: parsed.activityLogs?.length ? parsed.activityLogs : getDefaultConfig().activityLogs,
       labels: {
