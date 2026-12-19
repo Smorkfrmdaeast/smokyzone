@@ -621,61 +621,6 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-function mapFirebaseStorageError(err: unknown): string {
-  const code = (err as { code?: string })?.code || '';
-  const msg = err instanceof Error ? err.message : String(err);
-  if (code === 'storage/unauthorized' || msg.includes('storage/unauthorized')) {
-    return `Firebase Storage denied upload (storage/unauthorized). Verify Google Sign-In (${OWNER_EMAIL_DISPLAY}), ensure system/admin_status exists in Firestore, and verify storage.rules are deployed on ${FIREBASE_STORAGE_BUCKET}.`;
-  }
-  if (code === 'storage/unauthenticated' || msg.includes('storage/unauthenticated')) {
-    return `Firebase Google Sign-In (${OWNER_EMAIL_DISPLAY}) is required to upload to Firebase Storage.`;
-  }
-  if (code === 'storage/bucket-not-found' || msg.includes('storage/bucket-not-found')) {
-    return `Firebase Storage bucket (${FIREBASE_STORAGE_BUCKET}) is not provisioned yet in Firebase Console for solid-rush-vn2tx.`;
-  }
-  return msg;
-}
-
-export interface StorageUploadResult {
-  downloadUrl: string;
-  storagePath: string;
-  bytes: number;
-  contentType: string;
-}
-
-function inferUploadContentType(
-  storagePath: string,
-  mimeType?: string,
-  blobType?: string,
-  filename?: string
-): string {
-  const candidates = [mimeType, blobType].map((v) => (v || '').trim().toLowerCase());
-  const validDirect = candidates.find(
-    (v) => v && v !== 'application/octet-stream' && (v.startsWith('audio/') || v.startsWith('video/') || v.startsWith('image/'))
-  );
-  if (validDirect) return validDirect;
-
-  const target = (filename || storagePath || '').toLowerCase();
-  if (target.endsWith('.mp3')) return 'audio/mpeg';
-  if (target.endsWith('.wav')) return 'audio/wav';
-  if (target.endsWith('.m4a') || target.endsWith('.mp4a')) return 'audio/mp4';
-  if (target.endsWith('.aac')) return 'audio/aac';
-  if (target.endsWith('.ogg') || target.endsWith('.oga')) return 'audio/ogg';
-  if (target.endsWith('.flac')) return 'audio/flac';
-  if (target.endsWith('.webm')) return storagePath.startsWith('audio/') || storagePath.includes('/audio/') ? 'audio/webm' : 'video/webm';
-  if (target.endsWith('.mp4') || target.endsWith('.mov')) return 'video/mp4';
-  if (target.endsWith('.png')) return 'image/png';
-  if (target.endsWith('.webp')) return 'image/webp';
-  if (target.endsWith('.gif')) return 'image/gif';
-  if (target.endsWith('.jpg') || target.endsWith('.jpeg')) return 'image/jpeg';
-
-  if (storagePath.startsWith('audio/') || storagePath.includes('/audio/')) return 'audio/mpeg';
-  if (storagePath.includes('/videos/')) return 'video/mp4';
-  if (storagePath.includes('/images/')) return 'image/jpeg';
-  return 'application/octet-stream';
-}
-
-
 export const uploadAudioTrackToStorage = async (
   trackId: string,
   file: File,
