@@ -12,10 +12,10 @@ import {
   PortfolioProject,
   UnfilteredThought,
 } from '../data';
-import { db, auth, storage, firebaseConfig } from '../firebase';
+import { db, auth, firebaseConfig } from '../firebase';
 import { signOut } from 'firebase/auth';
 import { arrayUnion, doc, getDoc, getDocFromServer, setDoc, updateDoc, deleteDoc, collection, getDocs, writeBatch } from 'firebase/firestore';
-import { ref, uploadBytesResumable, getDownloadURL, deleteObject, getMetadata } from 'firebase/storage';
+
 
 const DB_NAME = 'smokyzone_db';
 const DB_VERSION = 1;
@@ -138,8 +138,7 @@ export interface CloudSyncState {
 
 export const FIRESTORE_DATABASE_ID =
   firebaseConfig.firestoreDatabaseId || 'ai-studio-smokyzone-d5b406ce-4d73-4af4-b06f-7fc6e2d05b4a';
-export const FIREBASE_STORAGE_BUCKET =
-  firebaseConfig.storageBucket || 'solid-rush-vn2tx.firebasestorage.app';
+export const FIREBASE_STORAGE_BUCKET = 'disabled-on-spark';
 const SYNC_STATE_STORAGE_KEY = 'smokyzone_firestore_last_sync_v1';
 
 export const formatMediaLabel = (key: string): string => {
@@ -547,6 +546,16 @@ export const testFirestoreConnection = async (): Promise<FirestoreConnectionStat
 };
 
 export const testStorageConnection = async (): Promise<StorageConnectionStatus> => {
+  updateCloudSyncState({ storageStatus: 'idle' });
+  return {
+    status: 'bucket_not_found',
+    reachable: false,
+    bucket: FIREBASE_STORAGE_BUCKET,
+    latencyMs: 0,
+    message: 'Firebase Storage is intentionally disabled. Media uploads use Firestore chunking instead.',
+  };
+/*
+
   const start = performance.now();
   try {
     const probeRef = ref(storage, 'audio/_diagnostic_ping');
@@ -617,6 +626,8 @@ export const testStorageConnection = async (): Promise<StorageConnectionStatus> 
     };
   }
 };
+
+*/
 
 export interface MediaUploadResult {
   cloudSynced: boolean;
@@ -740,86 +751,16 @@ function inferUploadContentType(
   return 'application/octet-stream';
 }
 
+// Firebase Storage is unavailable on the Spark plan. Keep this compatibility
+// export disabled so accidental callers fail clearly instead of attempting a
+// network upload. The admin audio flow below uses Firestore chunked media.
 export const uploadFileToFirebaseStorage = async (
-  storagePath: string,
-  fileOrBlobOrDataUrl: File | Blob | string,
-  mimeType?: string,
-  onProgress?: (pct: number) => void
+  _storagePath: string,
+  _fileOrBlobOrDataUrl: File | Blob | string,
+  _mimeType?: string,
+  _onProgress?: (pct: number) => void
 ): Promise<StorageUploadResult> => {
-  if (!hasFirebaseGoogleOwnerSession()) {
-    throw new Error(
-      `Google Sign-In (${OWNER_EMAIL_DISPLAY}) is required before uploading to Firebase Storage.`
-    );
-  }
-
-  // Ensure cross-service owner doc in Firestore exists before hitting Storage rules
-  await ensureOwnerAdminStatusDoc().catch((err) => {
-    console.warn('[SmokyZone Storage] Could not pre-sync system/admin_status doc:', err);
-  });
-
-  const blob =
-    typeof fileOrBlobOrDataUrl === 'string'
-      ? dataUrlToBlob(fileOrBlobOrDataUrl, mimeType)
-      : fileOrBlobOrDataUrl;
-
-  const fileName = fileOrBlobOrDataUrl instanceof File ? fileOrBlobOrDataUrl.name : undefined;
-  const contentType = inferUploadContentType(storagePath, mimeType, blob.type, fileName);
-  const storageRef = ref(storage, storagePath);
-
-  updateCloudSyncState({
-    status: 'syncing',
-    storageStatus: 'uploading',
-    activeItem: `Uploading to Storage (${storagePath.split('/').pop()})`,
-    error: null,
-  });
-
-  try {
-    const result = await new Promise<StorageUploadResult>((resolve, reject) => {
-      const task = uploadBytesResumable(storageRef, blob, {
-        contentType,
-        cacheControl: 'public, max-age=31536000',
-      });
-
-      task.on(
-        'state_changed',
-        (snapshot) => {
-          if (snapshot.totalBytes > 0 && onProgress) {
-            const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
-            onProgress(pct);
-          }
-        },
-        (error) => reject(error),
-        async () => {
-          try {
-            const downloadUrl = await getDownloadURL(task.snapshot.ref);
-            resolve({
-              downloadUrl,
-              storagePath,
-              bytes: task.snapshot.totalBytes || blob.size,
-              contentType,
-            });
-          } catch (urlErr) {
-            reject(urlErr);
-          }
-        }
-      );
-    });
-
-    updateCloudSyncState({
-      storageStatus: 'ready',
-      error: null,
-    });
-    return result;
-  } catch (err) {
-    const mapped = mapFirebaseStorageError(err);
-    updateCloudSyncState({
-      status: 'error',
-      storageStatus: 'error',
-      activeItem: `Storage Upload (${storagePath.split('/').pop()})`,
-      error: mapped,
-    });
-    throw new Error(mapped);
-  }
+  throw new Error('Firebase Storage is disabled. Use the Firestore media upload flow.');
 };
 
 export const uploadAudioTrackToStorage = async (
@@ -1182,11 +1123,7 @@ export const removeMediaItem = async (key: string): Promise<void> => {
       const docRef = doc(db, 'media_items', sanitizedKey);
       const existingSnap = await getDoc(docRef);
       const existingData = existingSnap.exists() ? existingSnap.data() : null;
-      const storagePath = existingData?.storagePath as string | undefined;
-      if (storagePath) {
-        await deleteObject(ref(storage, storagePath)).catch(() => {});
-      }
-      const chunkCount = existingData?.isChunked === true ? Number(existingData.chunkCount || 0) : 0;
+          const chunkCount = existingData?.isChunked === true ? Number(existingData.chunkCount || 0) : 0;
       if (chunkCount > 0 && chunkCount <= 100) {
         await Promise.all(
           Array.from({ length: chunkCount }, (_, i) =>
