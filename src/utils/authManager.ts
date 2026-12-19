@@ -9,7 +9,7 @@ import {
   User,
   UserCredential,
 } from 'firebase/auth';
-import { auth, firebaseConfig, signInWithGooglePopup } from '../firebase';
+import { auth, firebaseConfig, signInWithGoogleRedirect } from '../firebase';
 import {
   addActivityLog,
   isVerifiedOwnerEmail,
@@ -497,7 +497,7 @@ export const loginOwnerWithEmailPassword = async (email: string, password: strin
 };
 
 // Google Sign-In restricted to the two explicitly approved owner accounts.
-export const loginOwnerWithGoogle = async (options?: { forceAccountChooser?: boolean }): Promise<User> => {
+export const loginOwnerWithGoogle = async (options?: { forceAccountChooser?: boolean }): Promise<User | null> => {
   const existingEmail = getUserPrimaryEmail(auth.currentUser);
   if (
     !options?.forceAccountChooser &&
@@ -528,38 +528,10 @@ export const loginOwnerWithGoogle = async (options?: { forceAccountChooser?: boo
 
   isSignInFlowActive = true;
   try {
-    // Provider construction and popup execution share the exact Auth SDK module
-    // instance exported alongside the initialized Firebase Auth object.
-    const credential = await signInWithGooglePopup();
-    const user = credential.user;
-    const email = getUserPrimaryEmail(user);
-
-    if (!email || !isVerifiedOwnerEmail(email)) {
-      await signOut(auth);
-      throw new Error('This Google account is not approved for Smoky Zone Owner Studio.');
-    }
-
-    if (!isFirebaseUserEmailVerified(user)) {
-      await signOut(auth);
-      throw new Error('Verify this Google account email before accessing Owner Studio.');
-    }
-
-    await user.getIdToken(true).catch(() => {});
-    setVerifiedOwnerSessionCache(email, user.uid);
-    setPasscodeSession(email);
-    updateCloudSyncState({
-      firebaseAuthVerified: true,
-      firebaseAuthEmail: email,
-      error: null,
-    });
-    await ensureOwnerAdminStatusDoc(getDeviceInfo()).catch((syncErr) => {
-      console.warn('[SmokyZone Auth] Could not sync system/admin_status after Google sign-in:', syncErr);
-    });
-    await publishCurrentConfigToCloud().catch(() => {});
-    window.dispatchEvent(new CustomEvent('smokyzone_auth_change', {
-      detail: { authenticated: true, email, userInitiated: true },
-    }));
-    return user;
+    // Full-page redirect is more reliable than popups in mobile/in-app browsers.
+    // The same-origin /__/auth proxy is configured in vercel.json.
+    await signInWithGoogleRedirect();
+    return null; // The browser returns here after OAuth; initOwnerSessionGuard completes the session.
   } catch (err: unknown) {
     const code = (err as { code?: string })?.code || '';
     const errMsg = err instanceof Error ? err.message : String(err);
@@ -569,23 +541,11 @@ export const loginOwnerWithGoogle = async (options?: { forceAccountChooser?: boo
         `auth/unauthorized-domain: Add "${host}" under Firebase Console → Authentication → Settings → Authorized domains for ${firebaseConfig.projectId}.`
       );
     }
-    if (code === 'auth/popup-closed-by-user' || errMsg.includes('auth/popup-closed-by-user')) {
-      throw new Error('Google sign-in popup was closed before finishing. Please try again and select one of the approved owner Google accounts.');
-    }
-    if (code === 'auth/cancelled-popup-request' || errMsg.includes('auth/cancelled-popup-request')) {
-      throw new Error('Another sign-in popup was already open. Please close extra popups and try again.');
-    }
-    if (
-      code === 'auth/popup-blocked' ||
-      code === 'auth/operation-not-supported-in-this-environment' ||
-      errMsg.includes('auth/popup-blocked')
-    ) {
-      throw new Error(
-        'Browser blocked the Google sign-in popup. Allow popups for this site (or open the app outside an embedded frame) and try again.'
-      );
-    }
     if (code === 'auth/network-request-failed' || errMsg.includes('auth/network-request-failed')) {
       throw new Error('Network error contacting Firebase Auth. Check your internet connection and try again.');
+    }
+    if (code === 'auth/operation-not-supported-in-this-environment') {
+      throw new Error('This browser cannot complete Google redirect sign-in. Open the website in a full browser and try again.');
     }
     throw err;
   } finally {
