@@ -9,7 +9,7 @@ import {
   User,
   UserCredential,
 } from 'firebase/auth';
-import { auth, signInWithGooglePopup } from '../firebase';
+import { auth, firebaseConfig, signInWithGooglePopup } from '../firebase';
 import {
   addActivityLog,
   isVerifiedOwnerEmail,
@@ -566,7 +566,7 @@ export const loginOwnerWithGoogle = async (options?: { forceAccountChooser?: boo
     if (code === 'auth/unauthorized-domain' || errMsg.includes('auth/unauthorized-domain')) {
       const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
       throw new Error(
-        `auth/unauthorized-domain: Add "${host}" under Firebase Console → Authentication → Settings → Authorized domains for solid-rush-vn2tx.`
+        `auth/unauthorized-domain: Add "${host}" under Firebase Console → Authentication → Settings → Authorized domains for ${firebaseConfig.projectId}.`
       );
     }
     if (code === 'auth/popup-closed-by-user' || errMsg.includes('auth/popup-closed-by-user')) {
