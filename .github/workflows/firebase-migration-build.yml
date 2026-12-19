@@ -1,0 +1,22 @@
+name: Firebase migration build check
+
+on:
+  push:
+    branches:
+      - firebase-migration-smoky-zone
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout migration branch
+        uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Type-check and production build
+        run: bun run build
