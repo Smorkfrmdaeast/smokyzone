@@ -26,7 +26,7 @@ export const CelebrityVideoModal: React.FC<CelebrityVideoModalProps> = ({
   onSelectClip,
 }) => {
   const [videoClips, setVideoClips] = useState<VideoClipItem[]>(getStoredConfig().videoClips);
-  const [isPlaying, setIsPlaying] = useState<boolean>(true);
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
   const [currentTimeSec, setCurrentTimeSec] = useState<number>(0);
@@ -62,9 +62,8 @@ export const CelebrityVideoModal: React.FC<CelebrityVideoModalProps> = ({
     if (clip) {
       setProgress(0);
       setCurrentTimeSec(0);
-      setIsPlaying(true);
-      setIsMuted(false); // Opens fullscreen with sound
-      mediaManager.onVideoPlay(clip.id, true);
+      setIsPlaying(false);
+      setIsMuted(false); // Sound is enabled only after the visitor presses Play
     } else {
       mediaManager.onVideoStop();
       stopSynthAudio();
@@ -110,7 +109,7 @@ export const CelebrityVideoModal: React.FC<CelebrityVideoModalProps> = ({
     if (videoRef.current) {
       videoRef.current.muted = isMuted;
       if (isPlaying) {
-        videoRef.current.play().catch(() => {});
+        videoRef.current.play().catch(() => setIsPlaying(false));
       } else {
         videoRef.current.pause();
       }
@@ -119,15 +118,15 @@ export const CelebrityVideoModal: React.FC<CelebrityVideoModalProps> = ({
     // 2. Custom clip audio element (plays clip's dedicated uploaded sound if present)
     if (audioRef.current) {
       audioRef.current.muted = isMuted;
-      if (isPlaying) {
-        audioRef.current.play().catch(() => {});
+      if (isPlaying && !customVideoSrc) {
+        audioRef.current.play().catch(() => setIsPlaying(false));
       } else {
         audioRef.current.pause();
       }
     }
 
     // Inform global media manager so site music stays paused without overlap
-    if (clip && isPlaying && !isMuted) {
+    if (clip && isPlaying) {
       const state = mediaManager.getState();
       if (state.activeSource !== 'video' || state.activeVideoId !== clip.id) {
         mediaManager.onVideoPlay(clip.id, true);
@@ -236,7 +235,6 @@ export const CelebrityVideoModal: React.FC<CelebrityVideoModalProps> = ({
               <video
                 ref={videoRef}
                 src={customVideoSrc}
-                autoPlay={isPlaying}
                 loop
                 muted={isMuted}
                 playsInline
