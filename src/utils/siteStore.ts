@@ -1048,7 +1048,7 @@ export const getDefaultConfig = (): SiteConfig => {
         timestamp: new Date().toISOString(),
         title: 'Smoky Zone Music Catalog Finalized',
         details:
-          'Restored the distinct 15-track catalogue. Each track keeps its own uploaded audio source when saved.',
+          'Maintained the 16-track catalogue. Each track keeps its own uploaded audio source when saved.',
         type: 'music',
       },
     ],
@@ -1092,8 +1092,20 @@ export const getStoredConfig = (): SiteConfig => {
     ]);
     const savedPlaylist = Array.isArray(parsed.playlist) ? parsed.playlist as MusicTrack[] : [];
     const savedById = new Map(savedPlaylist.map((track) => [track.id, track]));
+    const isBusinessByMoloncho = (track: MusicTrack) => {
+      const identity = `${track.title || ''} ${track.artist || ''}`
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ');
+      return identity.includes('business') && identity.includes('moloncho');
+    };
+    // A previously uploaded Business by Moloncho entry may have a generated
+    // Admin Studio ID. Reattach its original audio to the canonical track-16
+    // entry instead of displaying a duplicate or losing the uploaded file.
+    const savedBusinessByMoloncho = savedPlaylist.find(isBusinessByMoloncho);
     const activePlaylist = CELEBRITY_PLAYLIST.map((track) => {
-      const saved = savedById.get(track.id);
+      const saved =
+        savedById.get(track.id) ||
+        (track.id === 'track-16' ? savedBusinessByMoloncho : undefined);
       const savedAudio = saved?.audioSrc;
       const hasRealSavedAudio =
         typeof savedAudio === 'string' &&
@@ -1102,12 +1114,16 @@ export const getStoredConfig = (): SiteConfig => {
         !savedAudio.startsWith('/music/');
       return {
         ...track,
-        ...(hasRealSavedAudio ? { audioSrc: savedAudio } : {}),
+        ...(saved || {}),
+        id: track.id,
+        title: track.title,
+        artist: track.artist,
+        audioSrc: hasRealSavedAudio ? savedAudio : track.audioSrc,
       };
     });
     const knownTrackIds = new Set(CELEBRITY_PLAYLIST.map((track) => track.id));
     const customUploadedTracks = savedPlaylist.filter((track) => {
-      if (knownTrackIds.has(track.id)) return false;
+      if (knownTrackIds.has(track.id) || isBusinessByMoloncho(track)) return false;
       const src = track.audioSrc || '';
       return Boolean(src && !legacyPlaceholderPaths.has(src) && !src.startsWith('/music/'));
     });
