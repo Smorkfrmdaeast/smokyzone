@@ -216,7 +216,7 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
         </h3>
 
         <p className="text-sm text-slate-300 leading-relaxed mb-5">
-          Sign in with your Firebase owner email and password to unlock Owner Studio with cloud access.
+          Sign in with your Firebase owner account to unlock Owner Studio and sync site content through Firestore.
         </p>
 
         {/* Feedback Banners */}
@@ -320,7 +320,7 @@ export const OwnerAuthModal: React.FC<OwnerAuthModalProps> = ({ isOpen, onClose,
             </button>
           </form>
           <p className="text-[11px] text-slate-400 leading-relaxed">
-            Authenticates directly with Firebase for cloud Firestore and Storage access.
+            Authenticates with Firebase for cloud Firestore access. Media uploads use the Firestore chunked-media system; Firebase Storage is disabled on the free plan.
           </p>
         </div>
 
