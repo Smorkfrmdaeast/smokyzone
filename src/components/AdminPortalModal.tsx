@@ -509,7 +509,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       return;
     }
 
-    // Curated upload pack filenames start with track-1_ through track-14_.
+    // Curated upload pack filenames start with track-1_ through track-16_.
     // Match each file to its existing canonical playlist ID; never create random
     // track IDs or let filename metadata replace the curated artist/title.
     const mappedFiles = files.map((file) => {
