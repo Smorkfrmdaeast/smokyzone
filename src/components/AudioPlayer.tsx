@@ -50,8 +50,13 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   };
 
   const [playlist, setPlaylist] = useState<MusicTrack[]>(() => {
-    const stored = getStoredConfig().playlist;
-    return stored?.length ? stored : CELEBRITY_PLAYLIST;
+    const stored = getStoredConfig().playlist || [];
+    // Keep the complete 15-track catalogue as the source of truth while
+    // preserving any uploaded audioSrc and owner-edited metadata by track id.
+    return CELEBRITY_PLAYLIST.map((baseTrack) => {
+      const savedTrack = stored.find((item) => item.id === baseTrack.id);
+      return savedTrack ? { ...baseTrack, ...savedTrack } : baseTrack;
+    });
   });
   const [currentTrackIndex, setCurrentTrackIndex] = useState<number>(getInitialIndex);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
