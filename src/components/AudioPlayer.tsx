@@ -50,13 +50,10 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   };
 
   const [playlist, setPlaylist] = useState<MusicTrack[]>(() => {
+    // getStoredConfig already merges the canonical catalogue with uploaded
+    // owner tracks. Use the full merged list so uploaded track 16 is not dropped.
     const stored = getStoredConfig().playlist || [];
-    // Keep the complete 15-track catalogue as the source of truth while
-    // preserving any uploaded audioSrc and owner-edited metadata by track id.
-    return CELEBRITY_PLAYLIST.map((baseTrack) => {
-      const savedTrack = stored.find((item) => item.id === baseTrack.id);
-      return savedTrack ? { ...baseTrack, ...savedTrack } : baseTrack;
-    });
+    return stored.length ? stored : CELEBRITY_PLAYLIST;
   });
   const [currentTrackIndex, setCurrentTrackIndex] = useState<number>(getInitialIndex);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
@@ -858,13 +855,9 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
   // Global event listeners and mediaManager cross-fade registration
   useEffect(() => {
-    const handleConfig = (e: Event) => {
-      const custom = e as CustomEvent<SiteConfig>;
-      if (custom.detail?.playlist?.length) {
-        setPlaylist(custom.detail.playlist);
-      } else {
-        setPlaylist(getStoredConfig().playlist);
-      }
+    const handleConfig = (_e: Event) => {
+      // Reload the normalized stored config so default and uploaded tracks stay together.
+      setPlaylist(getStoredConfig().playlist || CELEBRITY_PLAYLIST);
     };
 
     const handleResumeMusic = (e: Event) => {
