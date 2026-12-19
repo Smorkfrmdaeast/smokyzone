@@ -566,6 +566,17 @@ export const CELEBRITY_PLAYLIST: MusicTrack[] = [
     energyVibe: 'Separate Gunna track bundled in the repository.',
     tag: 'Gunna',
   },
+  {
+    id: 'track-16',
+    title: 'Business',
+    artist: 'Moloncho',
+    genre: 'Uploaded Track',
+    duration: '—',
+    audioSrc: 'audio_track_track-16',
+    albumArt: '/images/StockCake-Neon Music Studio_1758587212.jpg',
+    energyVibe: 'Business by Moloncho. Original uploaded track.',
+    tag: 'Uploaded Track',
+  },
 ];
 
 export const VIDEO_PREVIEW_CLIPS: VideoClipItem[] = [
