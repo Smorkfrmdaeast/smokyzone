@@ -613,6 +613,32 @@ export const VIDEO_PREVIEW_CLIPS: VideoClipItem[] = [
     views: 'NEW CLIP',
     artistOrTopic: 'Enugu Nightlife',
   },
+  {
+    id: 'clip-live-concert-crowd',
+    title: 'Live Concert Crowd',
+    subtitle: 'Concert moments, crowd reactions, and live energy',
+    category: 'street',
+    thumbnail: '/images/street_party.jpg',
+    duration: '0:05',
+    description:
+      'Reserved for a live concert recording. Upload the real five-second footage in Admin Studio to enable playback and sound.',
+    tag: 'Live Concert',
+    views: 'NEW CLIP',
+    artistOrTopic: 'Live Concert',
+  },
+  {
+    id: 'clip-eastern-street-culture',
+    title: 'Eastern Street Culture',
+    subtitle: 'Street moments and everyday culture from the East',
+    category: 'eastern',
+    thumbnail: '/images/StockCake-Neon Dance Silhouette_1758587304.jpg',
+    duration: '0:05',
+    description:
+      'Reserved for an Eastern street-culture recording. Upload the real five-second footage in Admin Studio to enable playback and sound.',
+    tag: 'Eastern Culture',
+    views: 'NEW CLIP',
+    artistOrTopic: 'Smork From The East',
+  },
 ];
 
 export const SOCIAL_PROFILES: SocialLink[] = [
