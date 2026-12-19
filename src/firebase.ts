@@ -1,7 +1,6 @@
 import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
 import { getAuth, Auth, GoogleAuthProvider, signInWithPopup, UserCredential } from 'firebase/auth';
 import { initializeFirestore, getFirestore, Firestore } from 'firebase/firestore';
-import { getStorage, FirebaseStorage } from 'firebase/storage';
 import defaultConfig from '../firebase-applet-config.json';
 
 const resolvedConfig = {
@@ -33,9 +32,6 @@ const db: Firestore = createFirestoreInstance(app);
 // supported persistence and popup/redirect resolver together, avoiding a
 // manually assembled dependency configuration on mobile browsers.
 const auth: Auth = getAuth(app);
-const storage: FirebaseStorage = resolvedConfig.storageBucket
-  ? getStorage(app, `gs://${resolvedConfig.storageBucket}`)
-  : getStorage(app);
 
 // Keep the Google provider and popup call in the same Firebase Auth module
 // instance as getAuth(). This avoids cross-instance provider validation errors.
@@ -47,6 +43,6 @@ export const signInWithGooglePopup = async (): Promise<UserCredential> => {
   return signInWithPopup(auth, provider);
 };
 
-export { app, db, auth, storage, resolvedConfig as firebaseConfig };
+export { app, db, auth, resolvedConfig as firebaseConfig };
 export default app;
 
