@@ -1113,6 +1113,15 @@ export const getStoredConfig = (): SiteConfig => {
     });
     activePlaylist.push(...customUploadedTracks);
 
+    const savedVideoClips = Array.isArray(parsed.videoClips) ? parsed.videoClips as VideoClipItem[] : [];
+    const savedClipsById = new Map(savedVideoClips.map((clip) => [clip.id, clip]));
+    const defaultClipIds = new Set(VIDEO_PREVIEW_CLIPS.map((clip) => clip.id));
+    const activeVideoClips = VIDEO_PREVIEW_CLIPS.map((clip) => ({
+      ...clip,
+      ...(savedClipsById.get(clip.id) || {}),
+    }));
+    activeVideoClips.push(...savedVideoClips.filter((clip) => !defaultClipIds.has(clip.id)));
+
     const brandPhotos = {
       ...getDefaultConfig().brandPhotos,
       ...(parsed.brandPhotos || {}),
@@ -1125,7 +1134,7 @@ export const getStoredConfig = (): SiteConfig => {
       ...getDefaultConfig(),
       ...parsed,
       playlist: activePlaylist,
-      videoClips: parsed.videoClips?.length ? parsed.videoClips : VIDEO_PREVIEW_CLIPS,
+      videoClips: activeVideoClips,
       projects: parsed.projects?.length ? parsed.projects : PORTFOLIO_PROJECTS,
       unfilteredThoughts: parsed.unfilteredThoughts?.length ? parsed.unfilteredThoughts : UNFILTERED_THOUGHTS,
       activityLogs: parsed.activityLogs?.length ? parsed.activityLogs : getDefaultConfig().activityLogs,
