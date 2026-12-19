@@ -1,5 +1,5 @@
 import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
-import { getAuth, Auth, GoogleAuthProvider, signInWithPopup, UserCredential } from 'firebase/auth';
+import { getAuth, Auth, GoogleAuthProvider, signInWithRedirect } from 'firebase/auth';
 import { initializeFirestore, getFirestore, Firestore } from 'firebase/firestore';
 import defaultConfig from '../firebase-applet-config.json';
 
@@ -9,6 +9,7 @@ const resolvedConfig = {
   apiKey: (import.meta as any).env?.VITE_FIREBASE_API_KEY || defaultConfig.apiKey,
   // Use the project's native Firebase Auth domain so password-reset and
   // verification action links are handled by Firebase's hosted action handler.
+  // The Vercel /__/auth/* rewrite proxies Firebase's sign-in helper on this same origin.
   authDomain: (import.meta as any).env?.VITE_FIREBASE_AUTH_DOMAIN || defaultConfig.authDomain,
   firestoreDatabaseId: (import.meta as any).env?.VITE_FIREBASE_DATABASE_ID || defaultConfig.firestoreDatabaseId,
   storageBucket: (import.meta as any).env?.VITE_FIREBASE_STORAGE_BUCKET || defaultConfig.storageBucket,
@@ -33,14 +34,14 @@ const db: Firestore = createFirestoreInstance(app);
 // manually assembled dependency configuration on mobile browsers.
 const auth: Auth = getAuth(app);
 
-// Keep the Google provider and popup call in the same Firebase Auth module
-// instance as getAuth(). This avoids cross-instance provider validation errors.
-export const signInWithGooglePopup = async (): Promise<UserCredential> => {
+// Keep the Google provider and redirect call in the same Firebase Auth module
+// instance as getAuth(). The same-origin /__/auth proxy avoids third-party storage partitioning.
+export const signInWithGoogleRedirect = async (): Promise<void> => {
   const provider = new GoogleAuthProvider();
   provider.addScope('email');
   provider.addScope('profile');
   provider.setCustomParameters({ prompt: 'select_account' });
-  return signInWithPopup(auth, provider);
+  return signInWithRedirect(auth, provider);
 };
 
 export { app, db, auth, resolvedConfig as firebaseConfig };
