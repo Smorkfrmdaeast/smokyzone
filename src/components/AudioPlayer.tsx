@@ -15,7 +15,7 @@ import {
   Repeat1,
 } from 'lucide-react';
 import { CELEBRITY_PLAYLIST, MusicTrack } from '../data';
-import { getStoredConfig, getMediaItem, SiteConfig } from '../utils/siteStore';
+import { getStoredConfig, getMediaItem } from '../utils/siteStore';
 import { mediaManager } from '../utils/mediaManager';
 import {
   broadcastAudioState,
@@ -855,7 +855,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
   // Global event listeners and mediaManager cross-fade registration
   useEffect(() => {
-    const handleConfig = (_e: Event) => {
+    const handleConfig = () => {
       // Reload the normalized stored config so default and uploaded tracks stay together.
       setPlaylist(getStoredConfig().playlist || CELEBRITY_PLAYLIST);
     };
