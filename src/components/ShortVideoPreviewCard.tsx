@@ -160,10 +160,11 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
           <video
             ref={videoRef}
             src={customVideoSrc}
+            autoPlay
             muted
             loop
             playsInline
-            preload="none"
+            preload="auto"
             poster={clip.thumbnail}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
           />
@@ -183,7 +184,7 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
             {hasUploadedVideo ? '5s VIDEO' : 'VISUAL PREVIEW'}
           </span>
           <span className="px-2 py-0.5 rounded-full bg-black/70 text-slate-300 text-[9px] font-mono border border-white/10 backdrop-blur-sm">
-            {hasUploadedVideo ? 'Muted Preview' : 'No video uploaded'}
+            {hasUploadedVideo ? 'LIVE VIDEO' : 'No video uploaded'}
           </span>
         </div>
 
