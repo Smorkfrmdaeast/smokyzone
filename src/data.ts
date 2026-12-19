@@ -290,6 +290,40 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     ],
   },
   {
+    id: 'unique-homes-website',
+    title: 'Unique Homes Website',
+    category: 'web',
+    description:
+      'A website project showcase for Unique Homes, presenting the brand and its property-focused digital experience. The project screenshot can be added to the showcase when the final visual is uploaded.',
+    technologies: ['Responsive Web Design', 'Frontend Development', 'UI Design'],
+    role: 'Website Design & Development',
+    image: '/images/images.png',
+    fallbackImage: '/images/images.png',
+    features: [
+      'Brand-focused website presentation',
+      'Responsive page layout',
+      'Clear content structure and navigation',
+      'Screenshot reserved for the project gallery',
+    ],
+  },
+  {
+    id: 'timber-root-interior-hub',
+    title: 'Timber Root Interior Hub',
+    category: 'web',
+    description:
+      'A business website project for an interior design brand, showcasing its services, products, completed projects, testimonials, and enquiry experience.',
+    technologies: ['Responsive Web Design', 'React', 'Firebase', 'Vercel'],
+    role: 'Website Design & Development',
+    image: '/images/images.png',
+    fallbackImage: '/images/images.png',
+    features: [
+      'Interior design services and project showcase',
+      'Product and category presentation',
+      'Testimonials and customer enquiries',
+      'Content management experience',
+    ],
+  },
+  {
     id: 'prestige-academy',
     title: 'Prestige Academy Schools Portal',
     category: 'web',
