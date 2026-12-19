@@ -202,8 +202,39 @@ export const CelebrityVideoModal: React.FC<CelebrityVideoModalProps> = ({
     onClose();
   };
 
-  const togglePlay = () => setIsPlaying(!isPlaying);
-  const toggleMute = () => setIsMuted(!isMuted);
+  const togglePlay = async () => {
+    if (isPlaying) {
+      videoRef.current?.pause();
+      audioRef.current?.pause();
+      setIsPlaying(false);
+      return;
+    }
+
+    // Start media directly inside the user's tap handler. Mobile browsers
+    // commonly block sound when play() is triggered later from an effect.
+    try {
+      if (videoRef.current) {
+        videoRef.current.muted = isMuted;
+        await videoRef.current.play();
+      } else if (audioRef.current) {
+        audioRef.current.muted = isMuted;
+        await audioRef.current.play();
+      } else {
+        return;
+      }
+      setIsPlaying(true);
+      mediaManager.onVideoPlay(clip.id, true);
+    } catch (error) {
+      console.warn('[SmokyZone Video] Playback failed:', error);
+      setIsPlaying(false);
+    }
+  };
+  const toggleMute = () => {
+    const nextMuted = !isMuted;
+    setIsMuted(nextMuted);
+    if (videoRef.current) videoRef.current.muted = nextMuted;
+    if (audioRef.current) audioRef.current.muted = nextMuted;
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
