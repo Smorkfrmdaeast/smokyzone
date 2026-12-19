@@ -191,13 +191,10 @@ export const App: React.FC = () => {
     // Initialize Cloud Firestore real-time sync
     const unsubscribeCloud = initCloudSync();
 
-    const handleConfigChange = (e: Event) => {
-      const custom = e as CustomEvent<SiteConfig>;
-      if (custom.detail) {
-        setSiteConfig(custom.detail);
-      } else {
-        setSiteConfig(getStoredConfig());
-      }
+    const handleConfigChange = (_e: Event) => {
+      // Re-read the merged config so canonical defaults and uploaded media
+      // remain synchronized after the Firestore configuration refreshes.
+      setSiteConfig(getStoredConfig());
     };
 
     window.addEventListener('smokyzone_config_change', handleConfigChange);
