@@ -545,89 +545,13 @@ export const testFirestoreConnection = async (): Promise<FirestoreConnectionStat
   }
 };
 
-export const testStorageConnection = async (): Promise<StorageConnectionStatus> => {
-  updateCloudSyncState({ storageStatus: 'idle' });
-  return {
-    status: 'bucket_not_found',
-    reachable: false,
-    bucket: FIREBASE_STORAGE_BUCKET,
-    latencyMs: 0,
-    message: 'Firebase Storage is intentionally disabled. Media uploads use Firestore chunking instead.',
-  };
-/*
-
-  const start = performance.now();
-  try {
-    const probeRef = ref(storage, 'audio/_diagnostic_ping');
-    await getMetadata(probeRef);
-    const latency = Math.round(performance.now() - start);
-    updateCloudSyncState({ storageStatus: 'ready' });
-    return {
-      status: 'connected',
-      reachable: true,
-      bucket: FIREBASE_STORAGE_BUCKET,
-      latencyMs: latency,
-      message: 'Storage bucket reachable and probe object metadata read succeeded.',
-    };
-  } catch (err) {
-    const latency = Math.round(performance.now() - start);
-    const code = (err as { code?: string })?.code || '';
-    const msg = err instanceof Error ? err.message : String(err);
-
-    if (code === 'storage/object-not-found' || msg.includes('storage/object-not-found')) {
-      updateCloudSyncState({ storageStatus: 'ready' });
-      return {
-        status: 'connected',
-        reachable: true,
-        bucket: FIREBASE_STORAGE_BUCKET,
-        latencyMs: latency,
-        code,
-        message: 'Bucket reachable and public read rule allowed (probe object does not exist, which is expected).',
-      };
-    }
-
-    if (code === 'storage/unauthorized' || code === 'storage/unauthenticated' || msg.includes('storage/unauthorized')) {
-      updateCloudSyncState({ storageStatus: 'error' });
-      return {
-        status: 'unauthorized',
-        reachable: true,
-        bucket: FIREBASE_STORAGE_BUCKET,
-        latencyMs: latency,
-        code,
-        message: 'Bucket responded, but Storage Security Rules denied access (deploy storage.rules and verify Google owner auth).',
-      };
-    }
-
-    if (code === 'storage/bucket-not-found' || msg.includes('storage/bucket-not-found')) {
-      updateCloudSyncState({ storageStatus: 'error' });
-      return {
-        status: 'bucket_not_found',
-        reachable: false,
-        bucket: FIREBASE_STORAGE_BUCKET,
-        latencyMs: latency,
-        code,
-        message: `Bucket ${FIREBASE_STORAGE_BUCKET} was not found. Enable Firebase Storage in Firebase Console for solid-rush-vn2tx.`,
-      };
-    }
-
-    const isOffline =
-      (typeof navigator !== 'undefined' && navigator.onLine === false) ||
-      msg.toLowerCase().includes('network') ||
-      msg.toLowerCase().includes('offline');
-
-    updateCloudSyncState({ storageStatus: 'error' });
-    return {
-      status: isOffline ? 'offline' : 'error',
-      reachable: false,
-      bucket: FIREBASE_STORAGE_BUCKET,
-      latencyMs: latency,
-      code: code || undefined,
-      message: msg,
-    };
-  }
-};
-
-*/
+export const testStorageConnection = async (): Promise<StorageConnectionStatus> => ({
+  status: 'bucket_not_found',
+  reachable: false,
+  bucket: FIREBASE_STORAGE_BUCKET,
+  latencyMs: 0,
+  message: 'Firebase Storage is disabled on this configuration. Website media uses Firestore chunked uploads.',
+});
 
 export interface MediaUploadResult {
   cloudSynced: boolean;
@@ -751,17 +675,6 @@ function inferUploadContentType(
   return 'application/octet-stream';
 }
 
-// Firebase Storage is unavailable on the Spark plan. Keep this compatibility
-// export disabled so accidental callers fail clearly instead of attempting a
-// network upload. The admin audio flow below uses Firestore chunked media.
-export const uploadFileToFirebaseStorage = async (
-  _storagePath: string,
-  _fileOrBlobOrDataUrl: File | Blob | string,
-  _mimeType?: string,
-  _onProgress?: (pct: number) => void
-): Promise<StorageUploadResult> => {
-  throw new Error('Firebase Storage is disabled. Use the Firestore media upload flow.');
-};
 
 export const uploadAudioTrackToStorage = async (
   trackId: string,
