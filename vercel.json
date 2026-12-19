@@ -5,7 +5,7 @@
   "rewrites": [
     {
       "source": "/__/auth/:path*",
-      "destination": "https://solid-rush-vn2tx.firebaseapp.com/__/auth/:path*"
+      "destination": "https://smoky-zone-2026.firebaseapp.com/__/auth/:path*"
     },
     {
       "source": "/(.*)",
