@@ -160,10 +160,11 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
           <video
             ref={videoRef}
             src={customVideoSrc}
-            autoPlay
             muted
             loop
             playsInline
+            preload="none"
+            poster={clip.thumbnail}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
           />
         ) : (
