@@ -1102,7 +1102,7 @@ export const getStoredConfig = (): SiteConfig => {
     // Admin Studio ID. Reattach its original audio to the canonical track-16
     // entry instead of displaying a duplicate or losing the uploaded file.
     const savedBusinessByMoloncho = savedPlaylist.find(isBusinessByMoloncho);
-    const activePlaylist = CELEBRITY_PLAYLIST.map((track) => {
+    const activePlaylist: MusicTrack[] = CELEBRITY_PLAYLIST.map((track) => {
       const saved =
         savedById.get(track.id) ||
         (track.id === 'track-16' ? savedBusinessByMoloncho : undefined);
