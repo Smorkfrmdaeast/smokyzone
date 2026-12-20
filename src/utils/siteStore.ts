@@ -14,7 +14,7 @@ import {
 } from '../data';
 import { db, auth, firebaseConfig } from '../firebase';
 import { signOut } from 'firebase/auth';
-import { arrayUnion, doc, getDoc, getDocFromServer, setDoc, updateDoc, deleteDoc, collection, getDocs, writeBatch } from 'firebase/firestore';
+import { arrayUnion, doc, getDoc, getDocFromServer, setDoc, updateDoc, deleteDoc, collection, writeBatch } from 'firebase/firestore';
 
 
 const DB_NAME = 'smokyzone_db';
@@ -1548,143 +1548,9 @@ export const initCloudSync = (): (() => void) => {
       }
     });
 
-    // 2. Fetch the current media catalog once; avoid a persistent Listen channel for public crawlers.
-    const mediaColRef = collection(db, 'media_items');
-    void getDocs(mediaColRef).then(async (snapshot) => {
-        firestoreOfflineUntil = 0;
-        firestoreOfflineWarned = false;
-        for (const change of snapshot.docChanges()) {
-          if (change.type === 'added' || change.type === 'modified') {
-            const docData = change.doc.data();
-            const key = docData.key || change.doc.id;
-
-            // Skip individual chunk child docs
-            if (change.doc.id.includes('_chunk_')) {
-              continue;
-            }
-
-            const label = formatMediaLabel(key);
-
-            if (docData.isChunked) {
-              // Asynchronously reassemble chunks from Firestore
-              getMediaItem(key).then(async (fullData) => {
-                if (fullData) {
-                  // Stage in background verification before transitioning to live state
-                  updateCloudSyncState({
-                    status: 'syncing',
-                    activeItem: `Verifying ${label}`,
-                    integrityStatus: 'verifying',
-                  });
-
-                  const verification = await verifyMediaPayload(key, fullData, docData.mimeType);
-                  if (verification.valid) {
-                    // Cache in IndexedDB
-                    try {
-                      const idb = await openDB();
-                      const tx = idb.transaction(STORE_NAME, 'readwrite');
-                      tx.objectStore(STORE_NAME).put(fullData, key);
-                    } catch {
-                      // ignore
-                    }
-
-                    // Transition to live state
-                    window.dispatchEvent(
-                      new CustomEvent('smokyzone_media_change', {
-                        detail: { key, data: fullData, verified: true, integrity: verification },
-                      })
-                    );
-
-                    updateCloudSyncState({
-                      status: 'synced',
-                      activeItem: label,
-                      integrityStatus: 'verified',
-                      lastSyncedAt: new Date().toISOString(),
-                    });
-                  } else {
-                    console.warn(`[initCloudSync] Rejected corrupt chunked media for ${key}:`, verification.error);
-                    updateCloudSyncState({
-                      status: 'error',
-                      activeItem: label,
-                      integrityStatus: 'failed',
-                      error: `Integrity check failed: ${verification.error}`,
-                    });
-                  }
-                }
-              });
-            } else if (docData.downloadUrl || docData.data) {
-              const dataUrl = (docData.downloadUrl || docData.data) as string;
-
-              // Stage in background verification
-              updateCloudSyncState({
-                status: 'syncing',
-                activeItem: `Verifying ${label}`,
-                integrityStatus: 'verifying',
-              });
-
-              const verification = await verifyMediaPayload(key, dataUrl, docData.mimeType);
-              if (verification.valid) {
-                try {
-                  const idb = await openDB();
-                  const tx = idb.transaction(STORE_NAME, 'readwrite');
-                  tx.objectStore(STORE_NAME).put(dataUrl, key);
-                } catch {
-                  // ignore
-                }
-                if (dataUrl.length < 500 * 1024) {
-                  try {
-                    localStorage.setItem(`smokyzone_media_${key}`, dataUrl);
-                    localStorage.setItem(`smokyzone_photo_${key}`, dataUrl);
-                  } catch {
-                    // ignore
-                  }
-                }
-
-                // Transition to live state
-                window.dispatchEvent(
-                  new CustomEvent('smokyzone_media_change', {
-                    detail: { key, data: dataUrl, verified: true, integrity: verification },
-                  })
-                );
-
-                updateCloudSyncState({
-                  status: 'synced',
-                  activeItem: label,
-                  integrityStatus: 'verified',
-                  lastSyncedAt: new Date().toISOString(),
-                });
-              } else {
-                console.warn(`[initCloudSync] Rejected corrupt media for ${key}:`, verification.error);
-                updateCloudSyncState({
-                  status: 'error',
-                  activeItem: label,
-                  integrityStatus: 'failed',
-                  error: `Integrity check failed: ${verification.error}`,
-                });
-              }
-            }
-          } else if (change.type === 'removed') {
-            const key = change.doc.id;
-            try {
-              const idb = await openDB();
-              const tx = idb.transaction(STORE_NAME, 'readwrite');
-              tx.objectStore(STORE_NAME).delete(key);
-            } catch {
-              // ignore
-            }
-            localStorage.removeItem(`smokyzone_media_${key}`);
-            localStorage.removeItem(`smokyzone_photo_${key}`);
-            window.dispatchEvent(
-              new CustomEvent('smokyzone_media_change', { detail: { key, removed: true } })
-            );
-          }
-        }
-    }).catch((error) => {
-      if (isFirestoreOfflineError(error)) {
-        firestoreOfflineUntil = Date.now() + 20_000;
-      } else {
-        handleFirestoreError(error, OperationType.GET, 'media_items');
-      }
-    });
+    // 2. Media is loaded on demand by the visible image/video component.
+    // Avoid scanning every media document and downloading/verifying all uploaded
+    // videos during initial page load; this previously competed with the first screen.
 
     const handleOnlineRecovery = () => {
       const wasOffline = firestoreOfflineUntil > 0;
