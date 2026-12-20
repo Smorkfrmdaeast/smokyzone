@@ -13,34 +13,55 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
   onClick,
 }) => {
   const [customVideoSrc, setCustomVideoSrc] = useState<string | null>(clip.videoSrc || null);
+  const [isInView, setIsInView] = useState(false);
+  const mediaLookupStarted = useRef(false);
   const hasUploadedVideo = Boolean(customVideoSrc);
   const [isHovered, setIsHovered] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animRef = useRef<number | null>(null);
 
+  // Only hydrate uploaded media when a card approaches the viewport. This avoids
+  // eight simultaneous Firestore lookups and large video downloads on first load.
   useEffect(() => {
-    // Check if custom video was uploaded in admin for this clip
+    const node = videoRef.current?.parentElement;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setIsInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsInView(entry.isIntersecting),
+      { rootMargin: '320px 0px', threshold: 0.01 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!isInView || mediaLookupStarted.current) return;
+    mediaLookupStarted.current = true;
     getMediaItem(`video_clip_${clip.id}`).then((custom) => {
       if (custom) setCustomVideoSrc(custom);
     });
+  }, [clip.id, isInView]);
 
+  useEffect(() => {
     const handleMediaChange = (e: Event) => {
       const customEvent = e as CustomEvent<{ key?: string }>;
-      if (!customEvent.detail || customEvent.detail.key === `video_clip_${clip.id}`) {
+      if (customEvent.detail?.key === `video_clip_${clip.id}`) {
+        mediaLookupStarted.current = true;
         getMediaItem(`video_clip_${clip.id}`).then((custom) => {
           if (custom) setCustomVideoSrc(custom);
         });
       }
     };
-
     window.addEventListener('smokyzone_media_change', handleMediaChange);
     return () => window.removeEventListener('smokyzone_media_change', handleMediaChange);
   }, [clip.id]);
 
   // Dynamic 5-Second Looping Video Simulation Canvas (when no raw MP4 is provided)
   useEffect(() => {
-    if (customVideoSrc) return; // Native video handles playback
+    if (customVideoSrc || !isInView) return; // Animate only visible poster cards
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -136,7 +157,7 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
     return () => {
       if (animRef.current) cancelAnimationFrame(animRef.current);
     };
-  }, [customVideoSrc, clip.thumbnail, clip.category]);
+  }, [customVideoSrc, clip.thumbnail, clip.category, isInView]);
 
   return (
     <div
@@ -159,12 +180,12 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
         {customVideoSrc ? (
           <video
             ref={videoRef}
-            src={customVideoSrc}
-            autoPlay
+            src={isInView ? customVideoSrc : undefined}
+            autoPlay={isInView}
             muted
             loop
             playsInline
-            preload="auto"
+            preload={isInView ? 'metadata' : 'none'}
             poster={clip.thumbnail}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
           />
