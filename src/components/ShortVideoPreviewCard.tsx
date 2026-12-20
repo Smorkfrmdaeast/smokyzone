@@ -18,13 +18,14 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
   const hasUploadedVideo = Boolean(customVideoSrc);
   const [isHovered, setIsHovered] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const cardMediaRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animRef = useRef<number | null>(null);
 
   // Only hydrate uploaded media when a card approaches the viewport. This avoids
   // eight simultaneous Firestore lookups and large video downloads on first load.
   useEffect(() => {
-    const node = videoRef.current?.parentElement;
+    const node = cardMediaRef.current;
     if (!node || typeof IntersectionObserver === 'undefined') {
       setIsInView(true);
       return;
@@ -176,7 +177,7 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
       className="group rounded-2xl overflow-hidden bg-[#0F1D38]/60 border border-white/10 hover:border-[#1E90FF]/60 hover:bg-[#0F1D38] transition-all cursor-pointer flex flex-col justify-between shadow-lg focus:outline-none focus:ring-2 focus:ring-[#1E90FF]"
     >
       {/* 5-Second Looping Video Container */}
-      <div className="h-52 bg-black relative overflow-hidden flex items-center justify-center">
+      <div ref={cardMediaRef} className="h-52 bg-black relative overflow-hidden flex items-center justify-center">
         {customVideoSrc ? (
           <video
             ref={videoRef}
