@@ -14,7 +14,7 @@ import {
 } from '../data';
 import { db, auth, firebaseConfig } from '../firebase';
 import { signOut } from 'firebase/auth';
-import { arrayUnion, doc, getDoc, getDocFromServer, setDoc, updateDoc, deleteDoc, collection, getDocs, writeBatch } from 'firebase/firestore';
+import { arrayUnion, doc, getDoc, getDocFromServer, setDoc, updateDoc, deleteDoc, collection, writeBatch } from 'firebase/firestore';
 
 
 const DB_NAME = 'smokyzone_db';
