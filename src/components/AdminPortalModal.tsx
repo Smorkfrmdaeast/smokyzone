@@ -3325,15 +3325,15 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
 
                   <button
                     onClick={() => {
-                      if (window.confirm('Reset all labels, media, and playlist to factory defaults?')) {
+                      if (window.confirm('Reset site labels and playlist settings to factory defaults? Uploaded media files are not deleted.')) {
                         resetStoredConfig();
                         setConfig(getStoredConfig());
-                        showToast('Reset to factory configuration.');
+                        showToast('Site settings reset. Uploaded media was kept.');
                       }
                     }}
                     className="px-4 py-2.5 rounded-xl bg-rose-950/40 hover:bg-rose-900 border border-rose-500/30 text-rose-300 text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" /> Reset to Factory Defaults
+                    <RotateCcw className="w-3.5 h-3.5" /> Reset Site Settings
                   </button>
                 </div>
               </div>
