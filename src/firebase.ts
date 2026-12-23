@@ -4,6 +4,13 @@ import { initializeFirestore, getFirestore, Firestore } from 'firebase/firestore
 import { getStorage, FirebaseStorage } from 'firebase/storage';
 import defaultConfig from '../firebase-applet-config.json';
 
+const env = (import.meta as any).env || {};
+// Never silently fall back to the retired solid-rush-vn2tx Firebase project.
+// Production must supply the active smoky-zone-2026 Firebase environment values.
+if (!env.VITE_FIREBASE_PROJECT_ID && defaultConfig.projectId !== 'smoky-zone-2026') {
+  throw new Error('Firebase setup required: configure the VITE_FIREBASE_* variables for smoky-zone-2026. The bundled fallback still references a retired Firebase project and is intentionally blocked.');
+}
+
 const resolvedConfig = {
   projectId: (import.meta as any).env?.VITE_FIREBASE_PROJECT_ID || defaultConfig.projectId,
   appId: (import.meta as any).env?.VITE_FIREBASE_APP_ID || defaultConfig.appId,
