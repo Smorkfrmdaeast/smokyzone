@@ -13,6 +13,7 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
   onClick,
 }) => {
   const [customVideoSrc, setCustomVideoSrc] = useState<string | null>(clip.videoSrc || null);
+  const [thumbnailSrc, setThumbnailSrc] = useState<string>(clip.thumbnail);
   const hasUploadedVideo = Boolean(customVideoSrc);
   const [isHovered, setIsHovered] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -20,23 +21,40 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
   const animRef = useRef<number | null>(null);
 
   useEffect(() => {
-    // Check if custom video was uploaded in admin for this clip
-    getMediaItem(`video_clip_${clip.id}`).then((custom) => {
-      if (custom) setCustomVideoSrc(custom);
-    });
+    let active = true;
+    const loadClipMedia = async () => {
+      const [customVideo, uploadedCover] = await Promise.all([
+        getMediaItem(`video_clip_${clip.id}`),
+        getMediaItem(`video_clip_thumb_${clip.id}`),
+      ]);
+      if (!active) return;
+      if (customVideo) setCustomVideoSrc(customVideo);
+      // Firestore stores a media key, not a browser URL. Resolve it before using it as an image source.
+      setThumbnailSrc(uploadedCover || clip.thumbnail);
+    };
+    void loadClipMedia();
 
     const handleMediaChange = (e: Event) => {
-      const customEvent = e as CustomEvent<{ key?: string }>;
-      if (!customEvent.detail || customEvent.detail.key === `video_clip_${clip.id}`) {
+      const customEvent = e as CustomEvent<{ key?: string; removed?: boolean }>;
+      const changedKey = customEvent.detail?.key;
+      if (!changedKey || changedKey === `video_clip_${clip.id}`) {
         getMediaItem(`video_clip_${clip.id}`).then((custom) => {
-          if (custom) setCustomVideoSrc(custom);
+          if (active && custom) setCustomVideoSrc(custom);
+        });
+      }
+      if (!changedKey || changedKey === `video_clip_thumb_${clip.id}`) {
+        getMediaItem(`video_clip_thumb_${clip.id}`).then((cover) => {
+          if (active) setThumbnailSrc(cover || clip.thumbnail);
         });
       }
     };
 
     window.addEventListener('smokyzone_media_change', handleMediaChange);
-    return () => window.removeEventListener('smokyzone_media_change', handleMediaChange);
-  }, [clip.id]);
+    return () => {
+      active = false;
+      window.removeEventListener('smokyzone_media_change', handleMediaChange);
+    };
+  }, [clip.id, clip.thumbnail]);
 
   // Dynamic 5-Second Looping Video Simulation Canvas (when no raw MP4 is provided)
   useEffect(() => {
@@ -52,7 +70,7 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
     // Load background image
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.src = clip.thumbnail;
+    img.src = thumbnailSrc;
 
     const render = (time: number) => {
       const elapsed = (time - startTime) % durationMs;
@@ -136,7 +154,7 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
     return () => {
       if (animRef.current) cancelAnimationFrame(animRef.current);
     };
-  }, [customVideoSrc, clip.thumbnail, clip.category]);
+  }, [customVideoSrc, thumbnailSrc, clip.category]);
 
   return (
     <div
@@ -156,15 +174,14 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
     >
       {/* 5-Second Looping Video Container */}
       <div className="h-52 bg-black relative overflow-hidden flex items-center justify-center">
-        {customVideoSrc ? (
-          <video
-            ref={videoRef}
-            src={customVideoSrc}
-            autoPlay
-            muted
-            loop
-            playsInline
+        {thumbnailSrc ? (
+          <img
+            src={thumbnailSrc}
+            alt={`${clip.title} video cover`}
+            loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+            onError={() => setThumbnailSrc(clip.thumbnail)}
           />
         ) : (
           <canvas
