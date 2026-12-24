@@ -79,8 +79,8 @@ export const SMORK_BIO = {
   handle: '@Smorkfrmdaeast',
   origin: 'East of Nigeria',
   email: 'ifeanyinuels32@gmail.com',
-  whatsapp: '+2349019071679',
-  whatsappUrl: 'https://wa.me/2349019071679',
+  whatsapp: '+2348144087198',
+  whatsappUrl: 'https://wa.me/2348144087198',
   headline: 'ONE MIND. DIFFERENT WORLDS. ONE AUTHENTIC JOURNEY.',
   subheadline:
     "I'm Ifeanyi Emmanuel Nnamani, known as Smork — building digital experiences, expressing real life, and documenting the journey as it unfolds.",
