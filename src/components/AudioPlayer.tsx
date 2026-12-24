@@ -590,6 +590,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     isManualSwitchingRef.current = true;
     pausedTimeRef.current = 0;
     currentTrackRef.current = targetTrack;
+    currentTrackIndexRef.current = nextIndex;
     setCurrentTrackIndex(nextIndex);
     setTrackProgress(0);
     setCurrentTimeFormatted('0:00');
