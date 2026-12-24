@@ -118,6 +118,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   const loadedSrcRef = useRef<string | null>(null);
   const pausedTimeRef = useRef<number>(0);
   const isManualSwitchingRef = useRef<boolean>(false);
+  const switchRequestRef = useRef(0);
 
   const isPlayingRef = useRef<boolean>(isPlaying);
   isPlayingRef.current = isPlaying;
@@ -221,29 +222,34 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   const startVisualizer = useCallback(() => {
     if (animFrameRef.current) return;
 
-    const loop = () => {
-      if (analyserRef.current && audioContextRef.current?.state === 'running') {
-        const bufferLength = analyserRef.current.frequencyBinCount;
-        const data = new Uint8Array(bufferLength);
-        analyserRef.current.getByteFrequencyData(data);
+    let lastVisualUpdate = 0;
+    const loop = (now: number) => {
+      // 15 updates per second are enough for a smooth compact visualizer and
+      // avoid forcing a React render on every display frame on mobile devices.
+      if (now - lastVisualUpdate >= 66) {
+        lastVisualUpdate = now;
+        if (analyserRef.current && audioContextRef.current?.state === 'running') {
+          const bufferLength = analyserRef.current.frequencyBinCount;
+          const data = new Uint8Array(bufferLength);
+          analyserRef.current.getByteFrequencyData(data);
 
-        const heights: number[] = [];
-        const step = Math.max(1, Math.floor(bufferLength / 12));
-        for (let i = 0; i < 12; i++) {
-          const raw = data[i * step] || 0;
-          const pct = Math.max(10, (raw / 255) * 100);
-          heights.push(pct);
+          const heights: number[] = [];
+          const step = Math.max(1, Math.floor(bufferLength / 12));
+          for (let i = 0; i < 12; i++) {
+            const raw = data[i * step] || 0;
+            const pct = Math.max(10, (raw / 255) * 100);
+            heights.push(pct);
+          }
+          setBarHeights(heights);
+        } else {
+          const t = now / 150;
+          const heights = Array.from({ length: 12 }, (_, i) => {
+            const wave = Math.sin(t + i * 0.7) * 32 + 42;
+            const jitter = Math.random() * 18;
+            return Math.min(100, Math.max(10, wave + jitter));
+          });
+          setBarHeights(heights);
         }
-        setBarHeights(heights);
-      } else {
-        // Fallback organic wave animation
-        const t = Date.now() / 150;
-        const heights = Array.from({ length: 12 }, (_, i) => {
-          const wave = Math.sin(t + i * 0.7) * 32 + 42;
-          const jitter = Math.random() * 18;
-          return Math.min(100, Math.max(10, wave + jitter));
-        });
-        setBarHeights(heights);
       }
       animFrameRef.current = requestAnimationFrame(loop);
     };
@@ -483,7 +489,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
     // Load fresh track source
     const resolvedSrc = await resolveAudioSrc(track);
-    if (!audioRef.current) return;
+    if (!audioRef.current || currentTrackRef.current.id !== track.id) return;
     if (!resolvedSrc) {
       setAudioNotice("This track's audio file is not bundled yet. Add its original audio file in Owner Studio.");
       setIsPlaying(false);
@@ -568,23 +574,38 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     const targetTrack = list[nextIndex];
     if (!targetTrack) return;
 
+    const requestId = ++switchRequestRef.current;
     isManualSwitchingRef.current = true;
     pausedTimeRef.current = 0;
     loadedTrackIdRef.current = targetTrack.id;
     setCurrentTrackIndex(nextIndex);
     setTrackProgress(0);
     setCurrentTimeFormatted('0:00');
+    setAudioNotice(null);
 
     const audio = audioRef.current;
-    if (audio) {
-      audio.pause();
-    }
+    if (audio) audio.pause();
 
     try {
       const nextSrc = await resolveAudioSrc(targetTrack);
+      if (requestId !== switchRequestRef.current) return;
+
+      if (!nextSrc) {
+        setAudioNotice(`“${targetTrack.title}” by ${targetTrack.artist || 'Unknown artist'} is listed, but its original audio file has not been uploaded yet. Add it in Owner Studio.`);
+        setIsPlaying(false);
+        stopVisualizer();
+        updateMediaSession(targetTrack, false);
+        if (audio) {
+          audio.removeAttribute('src');
+          audio.load();
+        }
+        loadedSrcRef.current = null;
+        return;
+      }
 
       if (audio) {
         await ensureAudioContext(nextSrc);
+        if (requestId !== switchRequestRef.current) return;
         audio.src = nextSrc;
         loadedSrcRef.current = nextSrc;
         loadedTrackIdRef.current = targetTrack.id;
@@ -594,15 +615,22 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
         if (shouldAutoPlay) {
           try {
             await audio.play();
+            if (requestId !== switchRequestRef.current) {
+              audio.pause();
+              return;
+            }
             setIsPlaying(true);
             startVisualizer();
             updateMediaSession(targetTrack, true);
             mediaManager.onMusicPlay(0);
             window.dispatchEvent(new CustomEvent('smokyzone_music_playing'));
           } catch {
-            setIsPlaying(false);
-            stopVisualizer();
-            updateMediaSession(targetTrack, false);
+            if (requestId === switchRequestRef.current) {
+              setIsPlaying(false);
+              stopVisualizer();
+              updateMediaSession(targetTrack, false);
+              setAudioNotice(`Could not play “${targetTrack.title}”. Check the uploaded audio file and try again.`);
+            }
           }
         } else {
           setIsPlaying(false);
@@ -611,7 +639,9 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
         }
       }
     } finally {
-      isManualSwitchingRef.current = false;
+      if (requestId === switchRequestRef.current) {
+        isManualSwitchingRef.current = false;
+      }
     }
   }, [ensureAudioContext, resolveAudioSrc, startVisualizer, stopVisualizer, updateMediaSession]);
 
