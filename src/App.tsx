@@ -114,6 +114,7 @@ const SECTION_ROUTE_ALIASES: Record<string, string> = {
   '/projects': 'portfolio',
   '/music': 'celebrity',
   '/celebrity': 'celebrity',
+  '/celebrity-smork': 'celebrity',
   '/unfiltered': 'unfiltered',
 };
 
