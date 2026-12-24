@@ -327,9 +327,7 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     technologies: ['React', 'Vite', 'Responsive Web Development'],
     role: 'Website Development',
     image: '/images/images.png',
-    isExampleConcept: true,
-    note: 'Client project showcase. The official website is timberroot.name.ng.',
-    demoUrl: 'https://timberroot.name.ng/',
+    note: 'Client project showcase placeholder. Add approved project screenshots and a live demo link when available.',
   },
 ];
 
