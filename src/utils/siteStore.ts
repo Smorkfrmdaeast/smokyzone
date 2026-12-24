@@ -1295,6 +1295,15 @@ export const getDefaultConfig = (): SiteConfig => {
   };
 };
 
+const ensureShowcaseProjects = (projects: PortfolioProject[]): PortfolioProject[] => {
+  const requiredIds = new Set(['unique-homes-website', 'timber-root-interior-hub']);
+  const existingIds = new Set(projects.map((project) => project.id));
+  return [
+    ...projects,
+    ...PORTFOLIO_PROJECTS.filter((project) => requiredIds.has(project.id) && !existingIds.has(project.id)),
+  ];
+};
+
 export const getStoredConfig = (): SiteConfig => {
   try {
     const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
@@ -1342,7 +1351,7 @@ export const getStoredConfig = (): SiteConfig => {
       ...parsed,
       playlist: activePlaylist,
       videoClips: parsed.videoClips?.length ? parsed.videoClips : VIDEO_PREVIEW_CLIPS,
-      projects: parsed.projects?.length ? parsed.projects : PORTFOLIO_PROJECTS,
+      projects: ensureShowcaseProjects(parsed.projects?.length ? parsed.projects : PORTFOLIO_PROJECTS),
       unfilteredThoughts: parsed.unfilteredThoughts?.length ? parsed.unfilteredThoughts : UNFILTERED_THOUGHTS,
       activityLogs: parsed.activityLogs?.length ? parsed.activityLogs : getDefaultConfig().activityLogs,
       labels: {
@@ -1677,7 +1686,7 @@ export const initCloudSync = (): (() => void) => {
                   ? cloudConfig.playlist
                   : localConfig.playlist,
               videoClips: cloudConfig.videoClips?.length ? cloudConfig.videoClips : localConfig.videoClips,
-              projects: cloudConfig.projects?.length ? cloudConfig.projects : localConfig.projects,
+              projects: ensureShowcaseProjects(cloudConfig.projects?.length ? cloudConfig.projects : localConfig.projects),
               unfilteredThoughts: cloudConfig.unfilteredThoughts?.length
                 ? cloudConfig.unfilteredThoughts
                 : localConfig.unfilteredThoughts,
