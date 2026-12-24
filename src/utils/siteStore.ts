@@ -1307,9 +1307,7 @@ const ensureShowcaseProjects = (projects: PortfolioProject[]): PortfolioProject[
 const ensureVideoSlots = (clips: VideoClipItem[]): VideoClipItem[] => {
   const existingIds = new Set(clips.map((clip) => clip.id));
   const missingDefaultSlots = VIDEO_PREVIEW_CLIPS.filter((clip) => !existingIds.has(clip.id));
-  return [...clips, ...missingDefaultSlots].length >= 8
-    ? [...clips, ...missingDefaultSlots]
-    : [...clips, ...missingDefaultSlots];
+  return [...clips, ...missingDefaultSlots];
 };
 
 export const getStoredConfig = (): SiteConfig => {
