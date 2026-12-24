@@ -1264,7 +1264,7 @@ export const getDefaultConfig = (): SiteConfig => {
         timestamp: new Date().toISOString(),
         title: 'Smoky Zone Music Catalog Finalized',
         details:
-          'Restored the distinct 15-track catalogue. Each track keeps its own uploaded audio source when saved.',
+          'Restored the distinct 16-track catalogue. Each track keeps its own uploaded audio source when saved.',
         type: 'music',
       },
     ],
