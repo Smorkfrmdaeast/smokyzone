@@ -555,12 +555,12 @@ export const CELEBRITY_PLAYLIST: MusicTrack[] = [
   },
   {
     id: 'track-16',
-    title: 'Business By Moloncho',
+    title: 'Business',
     artist: 'Moloncho',
     genre: 'Afrobeats / Hip-Hop',
     duration: '—',
     albumArt: '/images/StockCake-Neon Music Studio_1758587212.jpg',
-    energyVibe: 'Moloncho — Business. Add the original audio file in Owner Studio to enable playback.',
+    energyVibe: 'Moloncho — Business. Original audio source can be added in Owner Studio.'
     tag: 'Afrobeats',
   },
 ];
@@ -643,6 +643,32 @@ export const VIDEO_PREVIEW_CLIPS: VideoClipItem[] = [
     tag: 'Club Night',
     views: 'NEW CLIP',
     artistOrTopic: 'Enugu Nightlife',
+  },
+  {
+    id: 'clip-community-spotlight',
+    title: 'Community Spotlight',
+    subtitle: 'Community moments and local talent',
+    category: 'eastern',
+    thumbnail: '/images/StockCake-Neon Dance Silhouette_1758587304.jpg',
+    duration: '0:05',
+    description:
+      'Reserved for the community spotlight footage. Upload the real clip in Admin Studio to enable playback and sound.',
+    tag: 'Community',
+    views: 'NEW CLIP',
+    artistOrTopic: 'Eastern Community',
+  },
+  {
+    id: 'clip-backstage-moments',
+    title: 'Backstage Moments',
+    subtitle: 'Artists, performances, and behind-the-scenes moments',
+    category: 'studio',
+    thumbnail: '/images/StockCake-Neon Music Studio_1758587212.jpg',
+    duration: '0:05',
+    description:
+      'Reserved for backstage footage. Upload the real clip in Admin Studio to enable playback and sound.',
+    tag: 'Backstage',
+    views: 'NEW CLIP',
+    artistOrTopic: 'Behind the Scenes',
   },
 ];
 
