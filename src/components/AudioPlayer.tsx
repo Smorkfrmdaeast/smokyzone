@@ -112,6 +112,8 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   const loadedSrcRef = useRef<string | null>(null);
   const pausedTimeRef = useRef<number>(0);
   const isManualSwitchingRef = useRef<boolean>(false);
+  // Invalidates older async source loads when the user switches tracks quickly.
+  const trackSwitchRequestRef = useRef<number>(0);
 
   const isPlayingRef = useRef<boolean>(isPlaying);
   isPlayingRef.current = isPlaying;
@@ -553,7 +555,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     }
   }, [startPlayback, stopVisualizer, updateMediaSession]);
 
-  // Change Track: seamless transition across all tracks with zero hypnotic sound
+  // Switch tracks with a request token so late loads can never replace the newest selection.
   const changeTrack = useCallback(async (index: number, shouldAutoPlay: boolean = true) => {
     const list = playlistRef.current;
     if (list.length === 0) return;
@@ -562,50 +564,70 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     const targetTrack = list[nextIndex];
     if (!targetTrack) return;
 
+    const requestId = ++trackSwitchRequestRef.current;
     isManualSwitchingRef.current = true;
     pausedTimeRef.current = 0;
-    loadedTrackIdRef.current = targetTrack.id;
     setCurrentTrackIndex(nextIndex);
     setTrackProgress(0);
     setCurrentTimeFormatted('0:00');
+    setAudioNotice(null);
 
     const audio = audioRef.current;
     if (audio) {
       audio.pause();
+      audio.currentTime = 0;
     }
+    setIsPlaying(false);
+    stopVisualizer();
 
     try {
       const nextSrc = await resolveAudioSrc(targetTrack);
+      if (requestId !== trackSwitchRequestRef.current) return;
 
-      if (audio) {
-        await ensureAudioContext(nextSrc);
-        audio.src = nextSrc;
-        loadedSrcRef.current = nextSrc;
+      if (!nextSrc) {
         loadedTrackIdRef.current = targetTrack.id;
-        audio.currentTime = 0;
-        audio.volume = isMutedRef.current ? 0 : volumeRef.current;
+        loadedSrcRef.current = null;
+        setAudioNotice("This track's audio file is not uploaded yet. Add its original audio file in Owner Studio.");
+        updateMediaSession(targetTrack, false);
+        return;
+      }
 
-        if (shouldAutoPlay) {
-          try {
-            await audio.play();
-            setIsPlaying(true);
-            startVisualizer();
-            updateMediaSession(targetTrack, true);
-            mediaManager.onMusicPlay(0);
-            window.dispatchEvent(new CustomEvent('smokyzone_music_playing'));
-          } catch {
-            setIsPlaying(false);
-            stopVisualizer();
-            updateMediaSession(targetTrack, false);
-          }
-        } else {
-          setIsPlaying(false);
-          stopVisualizer();
-          updateMediaSession(targetTrack, false);
+      if (!audio || audioRef.current !== audio) return;
+      await ensureAudioContext(nextSrc);
+      if (requestId !== trackSwitchRequestRef.current || audioRef.current !== audio) return;
+
+      audio.pause();
+      audio.src = nextSrc;
+      loadedSrcRef.current = nextSrc;
+      loadedTrackIdRef.current = targetTrack.id;
+      audio.currentTime = 0;
+      audio.volume = isMutedRef.current ? 0 : volumeRef.current;
+
+      if (shouldAutoPlay) {
+        await audio.play();
+        if (requestId !== trackSwitchRequestRef.current) {
+          audio.pause();
+          return;
         }
+        setIsPlaying(true);
+        startVisualizer();
+        updateMediaSession(targetTrack, true);
+        mediaManager.onMusicPlay(0);
+        window.dispatchEvent(new CustomEvent('smokyzone_music_playing'));
+      } else {
+        updateMediaSession(targetTrack, false);
+      }
+    } catch (err) {
+      if (requestId === trackSwitchRequestRef.current) {
+        console.warn('Track switch could not complete:', err);
+        setIsPlaying(false);
+        stopVisualizer();
+        updateMediaSession(targetTrack, false);
       }
     } finally {
-      isManualSwitchingRef.current = false;
+      if (requestId === trackSwitchRequestRef.current) {
+        isManualSwitchingRef.current = false;
+      }
     }
   }, [ensureAudioContext, resolveAudioSrc, startVisualizer, stopVisualizer, updateMediaSession]);
 
@@ -1422,7 +1444,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       {/* Hidden audio element for real continuous media playback with MediaSession background support */}
       <audio
         ref={audioRef}
-        preload="auto"
+        preload="metadata"
         onPlay={() => {
           setIsPlaying(true);
           startVisualizer();
