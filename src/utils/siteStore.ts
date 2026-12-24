@@ -1310,7 +1310,8 @@ export const getStoredConfig = (): SiteConfig => {
     const savedById = new Map(savedPlaylist.map((track) => [track.id, track]));
     const activePlaylist = CELEBRITY_PLAYLIST.map((track) => {
       const saved = savedById.get(track.id);
-      const savedAudio = saved?.audioSrc;
+      if (!saved) return track;
+      const savedAudio = saved.audioSrc;
       const hasRealSavedAudio =
         typeof savedAudio === 'string' &&
         savedAudio.length > 0 &&
@@ -1318,7 +1319,8 @@ export const getStoredConfig = (): SiteConfig => {
         !savedAudio.startsWith('/music/');
       return {
         ...track,
-        ...(hasRealSavedAudio ? { audioSrc: savedAudio } : {}),
+        ...saved,
+        audioSrc: hasRealSavedAudio ? savedAudio : track.audioSrc,
       };
     });
     const knownTrackIds = new Set(CELEBRITY_PLAYLIST.map((track) => track.id));
@@ -1341,7 +1343,14 @@ export const getStoredConfig = (): SiteConfig => {
       ...getDefaultConfig(),
       ...parsed,
       playlist: activePlaylist,
-      videoClips: parsed.videoClips?.length ? parsed.videoClips : VIDEO_PREVIEW_CLIPS,
+      videoClips: VIDEO_PREVIEW_CLIPS.map((clip) => {
+        const saved = parsed.videoClips?.find((item: VideoClipItem) => item.id === clip.id);
+        return saved ? { ...clip, ...saved } : clip;
+      }).concat(
+        (parsed.videoClips || []).filter(
+          (item: VideoClipItem) => !VIDEO_PREVIEW_CLIPS.some((clip) => clip.id === item.id)
+        )
+      ),
       projects: parsed.projects?.length ? parsed.projects : PORTFOLIO_PROJECTS,
       unfilteredThoughts: parsed.unfilteredThoughts?.length ? parsed.unfilteredThoughts : UNFILTERED_THOUGHTS,
       activityLogs: parsed.activityLogs?.length ? parsed.activityLogs : getDefaultConfig().activityLogs,
@@ -1667,16 +1676,40 @@ export const initCloudSync = (): (() => void) => {
             const merged: SiteConfig = {
               ...getDefaultConfig(),
               walkinPhoto: stagedWalkinPhoto,
-              playlist:
-                Array.isArray(cloudConfig.playlist) &&
-                cloudConfig.playlist.length > 0 &&
-                !(
-                  cloudConfig.playlist.length <= 5 &&
-                  cloudConfig.playlist.some((t) => t.title === 'On One Tonight' || t.title === 'Fukumean')
-                )
-                  ? cloudConfig.playlist
-                  : localConfig.playlist,
-              videoClips: cloudConfig.videoClips?.length ? cloudConfig.videoClips : localConfig.videoClips,
+              playlist: (() => {
+                const savedPlaylist =
+                  Array.isArray(cloudConfig.playlist) &&
+                  cloudConfig.playlist.length > 0 &&
+                  !(
+                    cloudConfig.playlist.length <= 5 &&
+                    cloudConfig.playlist.some((t) => t.title === 'On One Tonight' || t.title === 'Fukumean')
+                  )
+                    ? cloudConfig.playlist
+                    : localConfig.playlist;
+                const savedById = new Map((savedPlaylist || []).map((track) => [track.id, track]));
+                const defaultIds = new Set(CELEBRITY_PLAYLIST.map((track) => track.id));
+                const mergedDefaults = CELEBRITY_PLAYLIST.map((track) => ({
+                  ...track,
+                  ...(savedById.get(track.id) || {}),
+                }));
+                const customTracks = (savedPlaylist || []).filter((track) => {
+                  if (defaultIds.has(track.id)) return false;
+                  const src = track.audioSrc || '';
+                  return Boolean(src && !legacyPlaceholderPaths.has(src) && !src.startsWith('/music/'));
+                });
+                return [...mergedDefaults, ...customTracks];
+              })(),
+              videoClips: (() => {
+                const savedClips = cloudConfig.videoClips?.length ? cloudConfig.videoClips : localConfig.videoClips;
+                const savedById = new Map((savedClips || []).map((clip) => [clip.id, clip]));
+                const defaultIds = new Set(VIDEO_PREVIEW_CLIPS.map((clip) => clip.id));
+                const mergedDefaults = VIDEO_PREVIEW_CLIPS.map((clip) => ({
+                  ...clip,
+                  ...(savedById.get(clip.id) || {}),
+                }));
+                const customClips = (savedClips || []).filter((clip) => !defaultIds.has(clip.id));
+                return [...mergedDefaults, ...customClips];
+              })(),
               projects: cloudConfig.projects?.length ? cloudConfig.projects : localConfig.projects,
               unfilteredThoughts: cloudConfig.unfilteredThoughts?.length
                 ? cloudConfig.unfilteredThoughts
