@@ -1695,7 +1695,7 @@ export const initCloudSync = (): (() => void) => {
                 const customTracks = (savedPlaylist || []).filter((track) => {
                   if (defaultIds.has(track.id)) return false;
                   const src = track.audioSrc || '';
-                  return Boolean(src && !legacyPlaceholderPaths.has(src) && !src.startsWith('/music/'));
+                  return Boolean(src && !src.startsWith('/music/'));
                 });
                 return [...mergedDefaults, ...customTracks];
               })(),
