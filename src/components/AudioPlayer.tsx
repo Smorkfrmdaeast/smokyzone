@@ -49,15 +49,21 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     return initialTrackIndex;
   };
 
-  const [playlist, setPlaylist] = useState<MusicTrack[]>(() => {
-    const stored = getStoredConfig().playlist || [];
-    // Keep the complete 15-track catalogue as the source of truth while
-    // preserving any uploaded audioSrc and owner-edited metadata by track id.
-    return CELEBRITY_PLAYLIST.map((baseTrack) => {
-      const savedTrack = stored.find((item) => item.id === baseTrack.id);
-      return savedTrack ? { ...baseTrack, ...savedTrack } : baseTrack;
-    });
-  });
+  const mergeStoredPlaylist = (stored: MusicTrack[]): MusicTrack[] => {
+    const savedById = new Map(stored.map((track) => [track.id, track]));
+    const baseIds = new Set(CELEBRITY_PLAYLIST.map((track) => track.id));
+    return [
+      ...CELEBRITY_PLAYLIST.map((baseTrack) => {
+        const savedTrack = savedById.get(baseTrack.id);
+        return savedTrack ? { ...baseTrack, ...savedTrack } : baseTrack;
+      }),
+      ...stored.filter((track) => !baseIds.has(track.id)),
+    ];
+  };
+
+  const [playlist, setPlaylist] = useState<MusicTrack[]>(() =>
+    mergeStoredPlaylist(getStoredConfig().playlist || [])
+  );
   const [currentTrackIndex, setCurrentTrackIndex] = useState<number>(getInitialIndex);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [audioNotice, setAudioNotice] = useState<string | null>(null);
@@ -861,9 +867,9 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     const handleConfig = (e: Event) => {
       const custom = e as CustomEvent<SiteConfig>;
       if (custom.detail?.playlist?.length) {
-        setPlaylist(custom.detail.playlist);
+        setPlaylist(mergeStoredPlaylist(custom.detail.playlist));
       } else {
-        setPlaylist(getStoredConfig().playlist);
+        setPlaylist(mergeStoredPlaylist(getStoredConfig().playlist));
       }
     };
 
