@@ -444,6 +444,8 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
   // Start continuous audio playback or resume current track from exact paused timestamp
   const startPlayback = useCallback(async (skipVolumeReset: boolean = false) => {
+    const requestId = ++switchRequestRef.current;
+    isManualSwitchingRef.current = false;
     const track = currentTrackRef.current;
     const audio = audioRef.current;
     if (!audio) return;
@@ -458,6 +460,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
     if (isSameTrack && hasLoadedSource) {
       await ensureAudioContext(loadedSrcRef.current || undefined);
+      if (requestId !== switchRequestRef.current || currentTrackRef.current.id !== track.id) return;
 
       if (audio.ended) {
         audio.currentTime = 0;
@@ -476,6 +479,10 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
       try {
         await audio.play();
+        if (requestId !== switchRequestRef.current || currentTrackRef.current.id !== track.id) {
+          audio.pause();
+          return;
+        }
         setIsPlaying(true);
         startVisualizer();
         updateMediaSession(track, true);
@@ -489,7 +496,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
     // Load fresh track source
     const resolvedSrc = await resolveAudioSrc(track);
-    if (!audioRef.current || currentTrackRef.current.id !== track.id) return;
+    if (requestId !== switchRequestRef.current || !audioRef.current || currentTrackRef.current.id !== track.id) return;
     if (!resolvedSrc) {
       setAudioNotice("This track's audio file is not bundled yet. Add its original audio file in Owner Studio.");
       setIsPlaying(false);
@@ -500,6 +507,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     setAudioNotice(null);
 
     await ensureAudioContext(resolvedSrc);
+    if (requestId !== switchRequestRef.current || currentTrackRef.current.id !== track.id) return;
 
     const activeAudio = audioRef.current;
     const prevTime = isSameTrack ? pausedTimeRef.current : 0;
@@ -529,6 +537,10 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
     try {
       await activeAudio.play();
+      if (requestId !== switchRequestRef.current || currentTrackRef.current.id !== track.id) {
+        activeAudio.pause();
+        return;
+      }
       setIsPlaying(true);
       startVisualizer();
       updateMediaSession(track, true);
@@ -577,7 +589,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     const requestId = ++switchRequestRef.current;
     isManualSwitchingRef.current = true;
     pausedTimeRef.current = 0;
-    loadedTrackIdRef.current = targetTrack.id;
+    currentTrackRef.current = targetTrack;
     setCurrentTrackIndex(nextIndex);
     setTrackProgress(0);
     setCurrentTimeFormatted('0:00');
@@ -599,6 +611,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
           audio.removeAttribute('src');
           audio.load();
         }
+        loadedTrackIdRef.current = targetTrack.id;
         loadedSrcRef.current = null;
         return;
       }
