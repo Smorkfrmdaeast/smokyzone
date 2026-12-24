@@ -64,59 +64,43 @@
       }
     </script>
     <style>
-      /* Paint a clean, responsive first screen before the React app takes over. */
-      html, body { margin: 0; min-height: 100%; background: #050811; color: #cbd5e1; }
-      #seo-prerender {
-        box-sizing: border-box; width: min(1120px, calc(100% - 40px));
-        margin: 0 auto; padding: 104px 0 64px;
-        color: #cbd5e1; font: 400 16px/1.7 'Plus Jakarta Sans', Arial, sans-serif;
+      html,body{margin:0;min-height:100%;background:#050811;color:#cbd5e1}
+      #seo-prerender{box-sizing:border-box;color:#cbd5e1;font:400 16px/1.7 'Plus Jakarta Sans',Arial,sans-serif}
+      #seo-prerender *{box-sizing:border-box}
+      #seo-prerender .topbar{position:relative;z-index:2;min-height:80px;padding:0 max(24px,calc((100% - 1200px)/2));display:flex;align-items:center;justify-content:space-between;gap:24px;background:rgba(5,8,17,.96);border-bottom:1px solid rgba(255,255,255,.1)}
+      #seo-prerender .brand{color:#fff;font:900 24px/1 'Outfit',Arial,sans-serif;letter-spacing:.12em;white-space:nowrap}
+      #seo-prerender .brand span{color:#1e90ff}
+      #seo-prerender nav{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 22px}
+      #seo-prerender a{color:#60a5fa;text-decoration:none}
+      #seo-prerender nav a{color:#cbd5e1;font-size:13px;font-weight:600;white-space:nowrap}
+      #seo-prerender nav a:hover,#seo-prerender a:hover{color:#fff}
+      #seo-prerender .work-link{padding:10px 16px;border-radius:9px;background:#1e90ff;color:#fff;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+      #seo-prerender .hero{min-height:calc(100vh - 80px);display:grid;grid-template-columns:minmax(0,1.35fr) minmax(240px,.65fr);align-items:center;gap:44px;width:min(1200px,calc(100% - 48px));margin:0 auto;padding:54px 0 64px}
+      #seo-prerender .eyebrow{margin:0 0 18px;color:#1e90ff;font:600 12px/1.5 monospace;letter-spacing:.06em}
+      #seo-prerender h1{margin:0 0 22px;color:#f8fafc;font:900 clamp(36px,5.3vw,68px)/1.06 'Outfit',Arial,sans-serif;letter-spacing:-.04em}
+      #seo-prerender .subtitle{max-width:680px;margin:0 0 24px;color:#cbd5e1;font-size:clamp(16px,1.8vw,20px);line-height:1.65}
+      #seo-prerender .roles{display:flex;flex-wrap:wrap;gap:5px 9px;margin:0 0 28px;color:#94a3b8;font-size:12px;font-weight:600}
+      #seo-prerender .roles span:nth-child(even){color:#1e90ff}
+      #seo-prerender .actions{display:flex;flex-wrap:wrap;gap:10px}
+      #seo-prerender .actions a{display:inline-flex;align-items:center;min-height:44px;padding:12px 16px;border:1px solid rgba(255,255,255,.14);border-radius:9px;color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+      #seo-prerender .actions .whatsapp{background:#059669;border-color:#059669}
+      #seo-prerender .actions .primary{background:#1e90ff;border-color:#1e90ff}
+      #seo-prerender .portrait{width:100%;max-width:390px;max-height:560px;justify-self:end;aspect-ratio:3/4;object-fit:cover;object-position:center 35%;border:1px solid rgba(30,144,255,.6);border-radius:22px;box-shadow:0 18px 50px rgba(30,144,255,.13)}
+      #seo-prerender .section{width:min(1120px,calc(100% - 48px));margin:0 auto 18px;padding:26px 30px;border:1px solid rgba(148,163,184,.12);border-radius:18px;background:#091222}
+      #seo-prerender h2{margin:0 0 12px;color:#f8fafc;font:700 clamp(21px,3vw,28px)/1.2 'Outfit',Arial,sans-serif}
+      #seo-prerender .section p{max-width:850px;margin:10px 0 0}
+      @media(max-width:760px){
+        #seo-prerender .topbar{min-height:68px;padding:0 18px}
+        #seo-prerender .brand{font-size:20px}
+        #seo-prerender nav{display:none}
+        #seo-prerender .work-link{padding:9px 11px;font-size:10px}
+        #seo-prerender .hero{min-height:0;grid-template-columns:minmax(0,1fr);gap:28px;width:calc(100% - 36px);padding:42px 0 44px}
+        #seo-prerender h1{font-size:clamp(36px,10vw,48px)}
+        #seo-prerender .subtitle{font-size:16px}
+        #seo-prerender .portrait{width:min(100%,340px);max-height:460px;justify-self:center}
+        #seo-prerender .section{width:calc(100% - 36px);padding:22px 19px;margin-bottom:14px}
       }
-      #seo-prerender * { box-sizing: border-box; }
-      #seo-prerender header {
-        min-height: 430px; display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(220px, 340px);
-        grid-template-areas: "eyebrow portrait" "heading portrait" "description portrait" "nav portrait";
-        align-content: center; align-items: center; gap: 22px 48px;
-        padding: 44px; border: 1px solid rgba(30,144,255,.24);
-        border-radius: 26px; background: linear-gradient(135deg,#0b1830 0%,#07101f 62%,#050b16 100%);
-        box-shadow: 0 20px 70px rgba(0,0,0,.28);
-      }
-      #seo-prerender header > h1 { grid-area: heading; margin: 0; color: #f8fafc; font: 800 clamp(32px,5vw,56px)/1.08 'Outfit',Arial,sans-serif; letter-spacing: -.04em; }
-      #seo-prerender header > p { margin: 0; max-width: 620px; }
-      #seo-prerender header > p:first-of-type { grid-area: eyebrow; align-self: end; margin: 0 0 2px; color: #60a5fa; font-size: 13px; letter-spacing: .12em; font-weight: 700; }
-      #seo-prerender header > p:nth-of-type(2) { grid-area: description; align-self: start; margin: 0; }
-      #seo-prerender header > nav { grid-area: nav; display: flex; flex-wrap: wrap; gap: 10px 18px; align-self: start; }
-      #seo-prerender a { color: #60a5fa; text-decoration: none; }
-      #seo-prerender a:hover { color: #bfdbfe; text-decoration: underline; }
-      #seo-prerender header > nav a { font-size: 13px; }
-      #seo-prerender header > img {
-        grid-area: portrait; width: 100%; height: auto; max-height: 360px;
-        aspect-ratio: 3/4; object-fit: cover; object-position: center 35%;
-        border: 1px solid rgba(30,144,255,.55); border-radius: 20px;
-        box-shadow: 0 12px 36px rgba(30,144,255,.12);
-      }
-      #seo-prerender section {
-        margin-top: 22px; padding: 28px 32px; border: 1px solid rgba(148,163,184,.12);
-        border-radius: 18px; background: #091222;
-      }
-      #seo-prerender h2 { margin: 0 0 12px; color: #f8fafc; font: 700 clamp(21px,3vw,28px)/1.2 'Outfit',Arial,sans-serif; }
-      #seo-prerender section p { margin: 10px 0 0; max-width: 850px; }
-      @media (max-width: 700px) {
-        #seo-prerender { width: min(100% - 28px, 540px); padding: 82px 0 36px; font-size: 14px; }
-        #seo-prerender header {
-          min-height: 0; grid-template-columns: minmax(0,1fr);
-          grid-template-areas: "eyebrow" "heading" "description" "nav" "portrait"; gap: 18px;
-          padding: 25px 21px; border-radius: 20px;
-        }
-        #seo-prerender header > h1 { font-size: clamp(31px,9vw,43px); line-height: 1.08; }
-        #seo-prerender header > p:first-of-type { margin: 0; }
-        #seo-prerender header > p:nth-of-type(2) { margin: 0; align-self: auto; }
-        #seo-prerender header > nav { gap: 9px 14px; }
-        #seo-prerender header > nav a { font-size: 12px; }
-        #seo-prerender header > img { width: min(100%, 340px); max-height: 430px; justify-self: center; }
-        #seo-prerender section { margin-top: 14px; padding: 22px 19px; }
-      }
-      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+      @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
     </style>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -128,43 +112,63 @@
       <!-- Semantic first-response content for crawlers and visitors before React starts.
            React replaces this fallback with the full interactive application on startup. -->
       <main id="seo-prerender">
-        <header>
-          <h1>SMOKY ZONE — The Official Digital Home of SMORK</h1>
-          <p><strong>SMORK FROM THE EAST.</strong> One Mind. Different Worlds. One Authentic Journey.</p>
-          <p>SMOKY ZONE brings together technology, creative work, music commentary and real-life storytelling from Eastern Nigeria. It is the official online home of Ifeanyi Emmanuel Nnamani, known as SMORK.</p>
-          <nav aria-label="Explore Smoky Zone">
-            <a href="#about">About SMORK</a> ·
-            <a href="#tech">Technology and Services</a> · <a href="/web-development.html">Web Development</a> · <a href="/phone-software-services.html">Phone Software</a> · <a href="/virtual-assistant-services.html">Virtual Assistance</a> ·
-            <a href="#unfiltered">SMORK Unfiltered</a> ·
-            <a href="#celebrity">Celebrity SMORK</a> ·
-            <a href="#portfolio">Projects</a> ·
+        <div class="topbar">
+          <a class="brand" href="#home" aria-label="SMOKY ZONE home"><span>SMOKY</span> ZONE</a>
+          <nav aria-label="Main navigation">
+            <a href="#about">About</a>
+            <a href="#tech">Smork's Tech</a>
+            <a href="#unfiltered">Unfiltered</a>
+            <a href="#celebrity">Celebrity Smork</a>
+            <a href="#portfolio">Portfolio</a>
             <a href="#contact">Contact</a>
           </nav>
-          <img src="/images/celebrity_smork.jpg" alt="SMORK, creator of Smoky Zone" width="480" height="640" fetchpriority="high" />
-        </header>
-        <section id="about" aria-labelledby="about-smork">
+          <a class="work-link" href="#contact">Work With Smork ↗</a>
+        </div>
+        <section class="hero" id="home" aria-labelledby="smork-home-title">
+          <div>
+            <p class="eyebrow">SMORK FROM THE EAST · IFEANYI EMMANUEL NNAMANI · ENUGU, NIGERIA 🇳🇬</p>
+            <h1 id="smork-home-title">ONE MIND. DIFFERENT WORLDS. ONE AUTHENTIC JOURNEY.</h1>
+            <p class="subtitle">Technology Engineering · Raw Cultural Commentary · Real Community Life</p>
+            <div class="roles" aria-label="SMORK's roles">
+              <span>Web Developer</span><span>/</span>
+              <span>Phone Flashing &amp; Software Resets</span><span>/</span>
+              <span>Virtual Assistant</span><span>/</span>
+              <span>Digital Entrepreneur</span><span>/</span>
+              <span>Content Creator</span><span>/</span>
+              <span>Entertainment Personality</span>
+            </div>
+            <div class="actions">
+              <a class="whatsapp" href="https://wa.me/2349019071679">Chat on WhatsApp</a>
+              <a class="primary" href="#celebrity">Celebrity Smork 💙💫</a>
+              <a href="#unfiltered">Smork Unfiltered</a>
+              <a href="#portfolio">Projects &amp; Work</a>
+            </div>
+          </div>
+          <img class="portrait" src="/images/celebrity_smork.jpg" alt="SMORK, Ifeanyi Emmanuel Nnamani" width="480" height="640" fetchpriority="high" />
+        </section>
+        <section class="section" id="about" aria-labelledby="about-smork">
           <h2 id="about-smork">About Ifeanyi Emmanuel Nnamani — SMORK</h2>
           <p>SMOKY ZONE is the official digital home of Ifeanyi Emmanuel Nnamani, known as SMORK and @Smorkfrmdaeast. The platform documents a journey shaped by technology, creativity, learning, work and everyday experiences in the East of Nigeria.</p>
           <p>SMORK brings together three connected creative spaces: SMORK Tech for digital services and technical projects; SMORK Unfiltered for honest reflections and real-life stories; and Celebrity SMORK for music reactions, artist conversations and entertainment discoveries.</p>
         </section>
-        <section id="tech" aria-labelledby="smork-tech">
+        <section class="section" id="tech" aria-labelledby="smork-tech">
           <h2 id="smork-tech">SMORK Tech — Web Development, Phone Software and Virtual Assistance</h2>
           <p>SMORK Tech showcases business websites, landing pages, portfolio websites, responsive web development and website maintenance. The phone software service area covers Android firmware installation, software resets, bootloop recovery and device troubleshooting. Read the dedicated <a href="/web-development.html">web development services</a> and <a href="/phone-software-services.html">phone software services</a> pages.</p>
           <p>Virtual assistance services include email organization, appointment scheduling, customer support, data entry and digital administration. Visitors can get in touch to discuss a project, explain a device issue or ask about remote support. Explore the <a href="/virtual-assistant-services.html">virtual assistant services</a> page.</p>
         </section>
-        <section id="unfiltered" aria-labelledby="smork-unfiltered">
+        <section class="section" id="unfiltered" aria-labelledby="smork-unfiltered">
           <h2 id="smork-unfiltered">SMORK Unfiltered — Real Life, Mindset and Personal Stories</h2>
           <p>SMORK Unfiltered is a space for honest thoughts, personal experiences, resilience, mindset and everyday stories. It shares the journey without pretending that life is perfect, and gives visitors a direct view of the ideas and experiences behind the creator.</p>
         </section>
-        <section id="celebrity" aria-labelledby="celebrity-smork">
+        <section class="section" id="celebrity" aria-labelledby="celebrity-smork">
           <h2 id="celebrity-smork">Celebrity SMORK — Music Reactions and Entertainment</h2>
           <p>Celebrity SMORK explores music, drill culture, artist conversations, reactions, emerging talent and entertainment from the East and beyond. The section brings together video content and music commentary for visitors who want to discover new sounds and follow the conversation.</p>
         </section>
-        <section id="portfolio" aria-labelledby="smork-portfolio">
+        <section class="section" id="portfolio" aria-labelledby="smork-portfolio">
           <h2 id="smork-portfolio">Projects and Creative Portfolio</h2>
           <p>Explore selected digital projects, software and workflow concepts, web experiences, creative media and technology work. The portfolio reflects practical learning and hands-on work across web development, mobile software servicing and digital administration.</p>
         </section>
-        <section id="contact" aria-labelledby="connect-smork">
+        <section class="section" id="contact" aria-labelledby="connect-smork">
           <h2 id="connect-smork">Contact SMORK — Projects, Collaborations and Enquiries</h2>
           <p>For website projects, phone software enquiries, virtual assistance, content collaborations or general questions, contact SMORK directly by email or follow the official social channels.</p>
           <p><a href="mailto:ifeanyinuels32@gmail.com">Email SMORK</a> · <a href="https://www.tiktok.com/@Smorkfrmdaeast">TikTok</a> · <a href="https://x.com/Smorkfrmdaeast">X</a> · <a href="https://youtube.com/@Smorkfrmdaeast">YouTube</a> · <a href="https://instagram.com/Smorkfrmdaeast1">Instagram</a></p>
