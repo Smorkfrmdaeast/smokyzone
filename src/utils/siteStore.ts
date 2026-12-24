@@ -1304,6 +1304,14 @@ const ensureShowcaseProjects = (projects: PortfolioProject[]): PortfolioProject[
   ];
 };
 
+const ensureVideoSlots = (clips: VideoClipItem[]): VideoClipItem[] => {
+  const existingIds = new Set(clips.map((clip) => clip.id));
+  const missingDefaultSlots = VIDEO_PREVIEW_CLIPS.filter((clip) => !existingIds.has(clip.id));
+  return [...clips, ...missingDefaultSlots].length >= 8
+    ? [...clips, ...missingDefaultSlots]
+    : [...clips, ...missingDefaultSlots];
+};
+
 export const getStoredConfig = (): SiteConfig => {
   try {
     const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
@@ -1350,7 +1358,7 @@ export const getStoredConfig = (): SiteConfig => {
       ...getDefaultConfig(),
       ...parsed,
       playlist: activePlaylist,
-      videoClips: parsed.videoClips?.length ? parsed.videoClips : VIDEO_PREVIEW_CLIPS,
+      videoClips: ensureVideoSlots(parsed.videoClips?.length ? parsed.videoClips : VIDEO_PREVIEW_CLIPS),
       projects: ensureShowcaseProjects(parsed.projects?.length ? parsed.projects : PORTFOLIO_PROJECTS),
       unfilteredThoughts: parsed.unfilteredThoughts?.length ? parsed.unfilteredThoughts : UNFILTERED_THOUGHTS,
       activityLogs: parsed.activityLogs?.length ? parsed.activityLogs : getDefaultConfig().activityLogs,
@@ -1683,9 +1691,11 @@ export const initCloudSync = (): (() => void) => {
                   cloudConfig.playlist.length <= 5 &&
                   cloudConfig.playlist.some((t) => t.title === 'On One Tonight' || t.title === 'Fukumean')
                 )
-                  ? cloudConfig.playlist
+                  ? cloudConfig.playlist.map((track) => track.id === 'track-16'
+                    ? { ...track, title: 'Business', artist: 'Moloncho', energyVibe: 'Moloncho — Business. Original audio source can be added in Owner Studio.' }
+                    : track)
                   : localConfig.playlist,
-              videoClips: cloudConfig.videoClips?.length ? cloudConfig.videoClips : localConfig.videoClips,
+              videoClips: ensureVideoSlots(cloudConfig.videoClips?.length ? cloudConfig.videoClips : localConfig.videoClips),
               projects: ensureShowcaseProjects(cloudConfig.projects?.length ? cloudConfig.projects : localConfig.projects),
               unfilteredThoughts: cloudConfig.unfilteredThoughts?.length
                 ? cloudConfig.unfilteredThoughts
