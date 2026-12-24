@@ -10,8 +10,8 @@ Smoky Zone is an interactive portfolio, cultural digital stage, and creative eng
 ## ⚡ Core Features
 
 - **Organic & Grounded Visual Design**: Clean typography, dark navy & electric blue palette, zero-pill discipline, authentic Eastern Nigerian and drill culture heritage.
-- **Continuous 11-Track Audio Player**:
-  - Seamless auto-advance across all 11 curated tracks with zero synthetic delays or hypnotic frequencies.
+- **Continuous 16-Track Audio Player**:
+  - Seamless auto-advance across all 16 curated tracks with zero synthetic delays or hypnotic frequencies.
   - Active track title & artist displayed directly beneath the 12-bar real-time audio visualizer.
   - Background playback, lock-screen widget, and system notification controls via the **MediaSession API**.
   - Relaxed floating media player pill with quick play/pause/skip and expand toggle.
@@ -48,7 +48,7 @@ git push -u origin main
 
 Or run the automated helper script:
 ```bash
-bash scripts/github-sync.sh https://github.com/nuelsbussiness/smoky-zone.git
+bash scripts/github-sync.sh https://github.com/Smorkfrmdaeast/smokyzone.git
 ```
 
 ---
@@ -82,7 +82,7 @@ All uploaded media, videos, authentic portraits, audio tracks, and client-side s
 - **Framework**: React 19 + TypeScript
 - **Bundler**: Vite
 - **Styling**: Tailwind CSS
-- **Database**: Google Cloud Firestore (`ai-studio-smokyzone-d5b406ce-4d73-4af4-b06f-7fc6e2d05b4a`)
+- **Database**: Google Cloud Firestore (`smoky-zone-2026`)
 - **Audio & Media**: Web Audio API `AudioContext` & `AnalyserNode`, HTML5 Audio, `navigator.mediaSession`
 - **Client Cache**: IndexedDB + LocalStorage
 
