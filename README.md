@@ -15,10 +15,12 @@ Smoky Zone is an interactive portfolio, cultural digital stage, and creative eng
   - Active track title & artist displayed directly beneath the 12-bar real-time audio visualizer.
   - Background playback, lock-screen widget, and system notification controls via the **MediaSession API**.
   - Relaxed floating media player pill with quick play/pause/skip and expand toggle.
-- **Cloud Firestore & Firebase Storage Sync**:
-  - Site settings and playlist metadata are saved to the `site_content/global_v1` Firestore document.
-  - Uploaded audio, images, and videos are stored in Firebase Storage; IndexedDB provides local caching.
-  - Firestore and Storage security rules restrict cloud writes to the verified owner account.
+- **Cloud Firestore Media Sync**:
+  - Site settings and playlist metadata are published to the `site_content/global_v1` Firestore document by the verified owner.
+  - Uploaded audio, images, and videos are stored as chunked records in `media_items`; IndexedDB and LocalStorage provide local caching.
+  - Public visitors can read published media; cloud writes are restricted to the verified owner. The media upload path does not use Firebase Storage.
+- **Eight Video Slots**:
+  - The Celebrity Smork section keeps eight distinct clip slots; slots without uploaded footage are clearly marked as previews awaiting their original files.
 - **Discreet Owner Studio (Admin Portal)**:
   - 100% hidden from public visitors.
   - Unlocked via secret shortcut (`Shift + S` / `Ctrl + Shift + A`), triple-clicking the footer copyright branding, or navigating to `#admin`.
@@ -73,7 +75,7 @@ npx vercel
 npx vercel --prod
 ```
 
-All uploaded media, videos, authentic portraits, audio tracks, and client-side single-page routing (`/admin`, `#admin`, etc.) work out of the box with zero additional configuration needed.
+Production uses the `smoky-zone-2026` Firebase project. Configure the six required `VITE_FIREBASE_*` environment variables in Vercel; the retired bundled Firebase config is intentionally blocked as a production fallback. Client-side section aliases and the owner-only `/admin` route are handled by the app.
 
 ---
 
@@ -102,4 +104,4 @@ To verify compilation:
 npm run build
 ```
 
-\n## 🎵 Playlist & Audio Persistence\n\nThe admin portal publishes playlist metadata to Cloud Firestore. Audio files are uploaded to Firebase Storage and the playlist stores their download URLs. The Vercel site remains a static Vite deployment; it does not run an Express file-writing API and does not modify its own deployed source files.\n
+\n## 🎵 Playlist & Audio Persistence\n\nThe admin portal publishes playlist metadata to `site_content/global_v1` in Cloud Firestore. Audio and video uploads are split into small chunks in `media_items` documents and reconstructed by the client; IndexedDB and LocalStorage provide local caching. The Vercel site remains a static Vite deployment; it does not run an Express file-writing API and does not modify its own deployed source files.\n
