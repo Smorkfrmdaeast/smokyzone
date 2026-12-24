@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { Play, Volume2, Sparkles, Radio } from 'lucide-react';
 import { VideoClipItem } from '../data';
-import { getMediaItem } from '../utils/siteStore';
+import { getMediaItem, hasMediaItem } from '../utils/siteStore';
 
 interface ShortVideoPreviewCardProps {
   clip: VideoClipItem;
@@ -12,9 +12,8 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
   clip,
   onClick,
 }) => {
-  const [customVideoSrc, setCustomVideoSrc] = useState<string | null>(clip.videoSrc || null);
+  const [hasUploadedVideo, setHasUploadedVideo] = useState<boolean>(Boolean(clip.videoSrc));
   const [thumbnailSrc, setThumbnailSrc] = useState<string>(clip.thumbnail);
-  const hasUploadedVideo = Boolean(customVideoSrc);
   const [isHovered, setIsHovered] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -23,13 +22,15 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
   useEffect(() => {
     let active = true;
     const loadClipMedia = async () => {
-      const [customVideo, uploadedCover] = await Promise.all([
-        getMediaItem(`video_clip_${clip.id}`),
+      // Read only the small media metadata here. The full video is fetched by
+      // CelebrityVideoModal after the visitor opens this particular clip.
+      const [uploadedVideo, uploadedCover] = await Promise.all([
+        clip.videoSrc ? Promise.resolve(true) : hasMediaItem(`video_clip_${clip.id}`),
         getMediaItem(`video_clip_thumb_${clip.id}`),
       ]);
       if (!active) return;
-      if (customVideo) setCustomVideoSrc(customVideo);
-      // Firestore stores a media key, not a browser URL. Resolve it before using it as an image source.
+      setHasUploadedVideo(uploadedVideo);
+      // Resolve the optional uploaded cover; never download the full video for a card.
       setThumbnailSrc(uploadedCover || clip.thumbnail);
     };
     void loadClipMedia();
@@ -38,9 +39,13 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
       const customEvent = e as CustomEvent<{ key?: string; removed?: boolean }>;
       const changedKey = customEvent.detail?.key;
       if (!changedKey || changedKey === `video_clip_${clip.id}`) {
-        getMediaItem(`video_clip_${clip.id}`).then((custom) => {
-          if (active && custom) setCustomVideoSrc(custom);
-        });
+        if (customEvent.detail?.removed) {
+          setHasUploadedVideo(false);
+        } else {
+          hasMediaItem(`video_clip_${clip.id}`).then((exists) => {
+            if (active) setHasUploadedVideo(exists || Boolean(clip.videoSrc));
+          });
+        }
       }
       if (!changedKey || changedKey === `video_clip_thumb_${clip.id}`) {
         getMediaItem(`video_clip_thumb_${clip.id}`).then((cover) => {
@@ -54,11 +59,11 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
       active = false;
       window.removeEventListener('smokyzone_media_change', handleMediaChange);
     };
-  }, [clip.id, clip.thumbnail]);
+  }, [clip.id, clip.thumbnail, clip.videoSrc]);
 
   // Dynamic 5-Second Looping Video Simulation Canvas (when no raw MP4 is provided)
   useEffect(() => {
-    if (customVideoSrc) return; // Native video handles playback
+    if (hasUploadedVideo) return; // Uploaded video is loaded only inside the modal
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -154,7 +159,7 @@ export const ShortVideoPreviewCard: React.FC<ShortVideoPreviewCardProps> = ({
     return () => {
       if (animRef.current) cancelAnimationFrame(animRef.current);
     };
-  }, [customVideoSrc, thumbnailSrc, clip.category]);
+  }, [hasUploadedVideo, thumbnailSrc, clip.category]);
 
   return (
     <div
