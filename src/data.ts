@@ -557,7 +557,7 @@ export const CELEBRITY_PLAYLIST: MusicTrack[] = [
   },
   {
     id: 'track-16',
-    title: 'Business',
+    title: 'Business By Moloncho',
     artist: 'Moloncho',
     genre: 'Afrobeats / Hip-Hop',
     duration: '—',
