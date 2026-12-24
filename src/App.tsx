@@ -107,11 +107,13 @@ const SECTION_ROUTE_ALIASES: Record<string, string> = {
   '/about': 'about',
   '/tech': 'tech',
   '/services': 'tech',
+  '/smorks-tech': 'tech',
   '/contact': 'contact',
   '/portfolio': 'portfolio',
   '/projects': 'portfolio',
   '/music': 'celebrity',
   '/celebrity': 'celebrity',
+  '/celebrity-smork': 'celebrity',
   '/unfiltered': 'unfiltered',
 };
 
