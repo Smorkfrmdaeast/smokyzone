@@ -1264,7 +1264,7 @@ export const getDefaultConfig = (): SiteConfig => {
         timestamp: new Date().toISOString(),
         title: 'Smoky Zone Music Catalog Finalized',
         details:
-          'Restored the distinct 15-track catalogue. Each track keeps its own uploaded audio source when saved.',
+          'Restored the distinct 16-track catalogue. Each track keeps its own uploaded audio source when saved.',
         type: 'music',
       },
     ],
@@ -1549,7 +1549,7 @@ export const generatePlaylistCodeSnippet = (playlist: MusicTrack[]): string => {
         `    artist: ${esc(track.artist)},`,
         `    genre: ${esc(track.genre)},`,
         `    duration: ${esc(track.duration)},`,
-        `    audioSrc: ${esc(track.audioSrc || '/music/gunna_on_one_tonight.mp3')},`,
+        `    audioSrc: ${esc(track.audioSrc || '')},`,
         `    albumArt: ${esc(track.albumArt || '/images/StockCake-Neon Music Studio_1758587212.jpg')},`,
         `    energyVibe: ${esc(track.energyVibe || 'Smoky Zone Official Selection')},`,
         `    tag: ${esc(track.tag || 'Official Selection')},`,
