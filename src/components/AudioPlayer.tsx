@@ -1471,7 +1471,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       {/* Hidden audio element for real continuous media playback with MediaSession background support */}
       <audio
         ref={audioRef}
-        preload="auto"
+        preload="none"
         onPlay={() => {
           setIsPlaying(true);
           startVisualizer();
