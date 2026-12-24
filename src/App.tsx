@@ -105,6 +105,8 @@ const getSocialIcon = (name: string) => {
 
 const SECTION_ROUTE_ALIASES: Record<string, string> = {
   '/about': 'about',
+  '/about-smork': 'about',
+  '/smorks-tech': 'tech',
   '/tech': 'tech',
   '/services': 'tech',
   '/contact': 'contact',
