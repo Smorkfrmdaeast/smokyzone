@@ -57,19 +57,26 @@ export const CelebrityVideoModal: React.FC<CelebrityVideoModalProps> = ({
     // No-op cleanup for synth removal
   };
 
-  // When clip changes or modal opens
+  // Only claim playback and pause background music when a real uploaded
+  // video or clip-specific audio source exists. Placeholder cards stay previews.
+  const hasPlayableMedia = Boolean(customVideoSrc || customAudioSrc);
+
   useEffect(() => {
     if (clip) {
       setProgress(0);
       setCurrentTimeSec(0);
-      setIsPlaying(true);
-      setIsMuted(false); // Opens fullscreen with sound
-      mediaManager.onVideoPlay(clip.id, true);
+      setIsPlaying(hasPlayableMedia);
+      setIsMuted(false);
+      if (hasPlayableMedia) {
+        mediaManager.onVideoPlay(clip.id, true);
+      } else {
+        mediaManager.onVideoStop(clip.id);
+      }
     } else {
       mediaManager.onVideoStop();
       stopSynthAudio();
     }
-  }, [clip?.id]);
+  }, [clip?.id, customVideoSrc, customAudioSrc]);
 
   // Load custom video or custom audio for the clip from local/cloud storage
   useEffect(() => {
@@ -127,7 +134,7 @@ export const CelebrityVideoModal: React.FC<CelebrityVideoModalProps> = ({
     }
 
     // Inform global media manager so site music stays paused without overlap
-    if (clip && isPlaying && !isMuted) {
+    if (clip && hasPlayableMedia && isPlaying && !isMuted) {
       const state = mediaManager.getState();
       if (state.activeSource !== 'video' || state.activeVideoId !== clip.id) {
         mediaManager.onVideoPlay(clip.id, true);
@@ -203,7 +210,9 @@ export const CelebrityVideoModal: React.FC<CelebrityVideoModalProps> = ({
     onClose();
   };
 
-  const togglePlay = () => setIsPlaying(!isPlaying);
+  const togglePlay = () => {
+    if (hasPlayableMedia) setIsPlaying(!isPlaying);
+  };
   const toggleMute = () => setIsMuted(!isMuted);
 
   return (
@@ -277,7 +286,9 @@ export const CelebrityVideoModal: React.FC<CelebrityVideoModalProps> = ({
             <button
               onClick={togglePlay}
               className="absolute inset-0 flex items-center justify-center bg-black/10 hover:bg-black/30 transition-all cursor-pointer group"
-              aria-label={isPlaying ? 'Pause video' : 'Play video'}
+              aria-label={hasPlayableMedia ? (isPlaying ? 'Pause video' : 'Play video') : 'Video upload required'}
+              disabled={!hasPlayableMedia}
+              title={hasPlayableMedia ? undefined : 'Upload the original video in Owner Studio to enable playback'}
             >
               <div className="w-16 h-16 rounded-full bg-[#1E90FF]/90 text-white flex items-center justify-center shadow-xl group-hover:scale-110 group-hover:bg-[#1E90FF] transition-all">
                 {isPlaying ? <Pause className="w-7 h-7 fill-white" /> : <Play className="w-7 h-7 fill-white ml-1" />}
