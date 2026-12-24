@@ -4,6 +4,24 @@ import { initializeFirestore, getFirestore, Firestore } from 'firebase/firestore
 import { getStorage, FirebaseStorage } from 'firebase/storage';
 import defaultConfig from '../firebase-applet-config.json';
 
+const env = (import.meta as any).env || {};
+// Never silently fall back to the retired solid-rush-vn2tx Firebase project.
+// Production must supply the active smoky-zone-2026 Firebase environment values.
+const requiredFirebaseEnv = [
+  'VITE_FIREBASE_API_KEY',
+  'VITE_FIREBASE_AUTH_DOMAIN',
+  'VITE_FIREBASE_PROJECT_ID',
+  'VITE_FIREBASE_STORAGE_BUCKET',
+  'VITE_FIREBASE_MESSAGING_SENDER_ID',
+  'VITE_FIREBASE_APP_ID',
+];
+const missingFirebaseEnv = requiredFirebaseEnv.filter((key) => !env[key]);
+// Never mix credentials from the retired solid-rush-vn2tx fallback with the
+// active smoky-zone-2026 project. Require the complete active config instead.
+if (defaultConfig.projectId !== 'smoky-zone-2026' && missingFirebaseEnv.length > 0) {
+  throw new Error(`Firebase setup required for smoky-zone-2026. Missing environment variables: ${missingFirebaseEnv.join(', ')}. The retired bundled fallback is intentionally blocked.`);
+}
+
 const resolvedConfig = {
   projectId: (import.meta as any).env?.VITE_FIREBASE_PROJECT_ID || defaultConfig.projectId,
   appId: (import.meta as any).env?.VITE_FIREBASE_APP_ID || defaultConfig.appId,

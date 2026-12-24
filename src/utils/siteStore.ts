@@ -492,7 +492,7 @@ export interface FirestoreConnectionStatus {
 }
 
 export interface StorageConnectionStatus {
-  status: 'connected' | 'unauthorized' | 'bucket_not_found' | 'offline' | 'error';
+  status: 'connected' | 'not_configured' | 'unauthorized' | 'bucket_not_found' | 'offline' | 'error';
   reachable: boolean;
   bucket: string;
   latencyMs: number;
@@ -548,6 +548,17 @@ export const testFirestoreConnection = async (): Promise<FirestoreConnectionStat
 
 export const testStorageConnection = async (): Promise<StorageConnectionStatus> => {
   const start = performance.now();
+  // Smoky Zone currently publishes media through Firestore chunk documents.
+  // A disabled Spark bucket is intentionally unused, so do not probe it or report it as an outage.
+  if (!FIREBASE_STORAGE_BUCKET || FIREBASE_STORAGE_BUCKET === 'disabled-on-spark') {
+    return {
+      status: 'not_configured',
+      reachable: false,
+      bucket: FIREBASE_STORAGE_BUCKET || '(not configured)',
+      latencyMs: 0,
+      message: 'Firebase Storage is not configured or used by this deployment. Website media is published through Firestore chunk uploads.',
+    };
+  }
   try {
     const probeRef = ref(storage, 'audio/_diagnostic_ping');
     await getMetadata(probeRef);
@@ -597,7 +608,7 @@ export const testStorageConnection = async (): Promise<StorageConnectionStatus> 
         bucket: FIREBASE_STORAGE_BUCKET,
         latencyMs: latency,
         code,
-        message: `Bucket ${FIREBASE_STORAGE_BUCKET} was not found. Enable Firebase Storage in Firebase Console for solid-rush-vn2tx.`,
+        message: `Configured Firebase Storage bucket ${FIREBASE_STORAGE_BUCKET} was not found. Firebase Storage is optional; the current website media pathway uses Firestore chunk uploads.`,
       };
     }
 
@@ -696,7 +707,7 @@ function mapFirebaseStorageError(err: unknown): string {
     return `Firebase Google Sign-In (${OWNER_EMAIL_DISPLAY}) is required to upload to Firebase Storage.`;
   }
   if (code === 'storage/bucket-not-found' || msg.includes('storage/bucket-not-found')) {
-    return `Firebase Storage bucket (${FIREBASE_STORAGE_BUCKET}) is not provisioned yet in Firebase Console for solid-rush-vn2tx.`;
+    return `Firebase Storage bucket (${FIREBASE_STORAGE_BUCKET}) is not provisioned. The current website media pathway uses Firestore chunk uploads.`;
   }
   return msg;
 }

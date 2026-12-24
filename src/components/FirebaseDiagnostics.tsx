@@ -245,7 +245,7 @@ export const FirebaseDiagnostics: React.FC<FirebaseDiagnosticsProps> = ({
             <Terminal className="w-4 h-4 text-[#1E90FF]" /> Firebase Console Diagnostics
           </h3>
           <p className="text-[11px] text-slate-400">
-            Logs active Firebase config, current user object, Firestore DB, and Storage bucket status to the browser console.
+            Logs active Firebase config, current user object, Firestore DB, and optional Storage configuration to the browser console.
           </p>
         </div>
 
@@ -375,21 +375,21 @@ export const FirebaseDiagnostics: React.FC<FirebaseDiagnosticsProps> = ({
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-white font-bold">
                 <HardDrive className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Storage Status</span>
+                <span>Firebase Storage (Optional)</span>
               </span>
-              {report.storage.status === 'connected' ? (
+              {report.storage.status === 'connected' || report.storage.status === 'not_configured' ? (
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
               ) : (
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
               )}
             </div>
             <p className="text-[11px] text-slate-300 break-all">
-              Bucket: <span className="text-cyan-300">{report.storage.bucket}</span>
+              Bucket: <span className="text-cyan-300">{report.storage.status === 'not_configured' ? 'Not configured — Firestore media mode' : report.storage.bucket}</span>
             </p>
             <p className="text-[11px] text-slate-300">
               Status:{' '}
-              <span className={report.storage.status === 'connected' ? 'text-emerald-400' : 'text-amber-300'}>
-                {report.storage.status} ({report.storage.latencyMs}ms)
+              <span className={report.storage.status === 'connected' ? 'text-emerald-400' : report.storage.status === 'not_configured' ? 'text-slate-300' : 'text-amber-300'}>
+                {report.storage.status === 'not_configured' ? 'Not configured (optional)' : `${report.storage.status} (${report.storage.latencyMs}ms)`}
               </span>
             </p>
             {report.storage.message && (

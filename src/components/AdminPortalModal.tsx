@@ -68,7 +68,7 @@ import {
 } from '../utils/siteStore';
 import { SyncIndicator } from './SyncIndicator';
 import { FirebaseDiagnostics, runFirebaseConsoleDiagnostics } from './FirebaseDiagnostics';
-import { fileToBase64, compressImageFile, setStoredPhoto, getStoredPhoto, removeStoredPhoto } from '../utils/photoStorage';
+import { fileToBase64, compressImageFile, getStoredPhoto, removeStoredPhoto } from '../utils/photoStorage';
 import { MusicTrack, VideoClipItem, PortfolioProject, UnfilteredThought, PORTFOLIO_PROJECTS, UNFILTERED_THOUGHTS } from '../data';
 import { auth } from '../firebase';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -272,26 +272,34 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
 
   // 1. Core Brand Photo Upload Handler (Hero, Celebrity, Tech, Walk-In)
   const handleBrandPhotoUpload = async (key: string, file: File) => {
+    // Show the selected cover immediately; never make the preview wait for cloud upload.
+    const instantPreview = URL.createObjectURL(file);
+    if (key === 'hero_portrait') setHeroPhoto(instantPreview);
+    if (key === 'celebrity_bandana_photo') setCelebrityPhoto(instantPreview);
+    if (key === 'tech_setup') setTechSetupPhoto(instantPreview);
+    if (key === 'walkin_custom_media') setWalkinMedia(instantPreview);
+
     setIsUploading(true);
-    setUploadProgress(20);
+    setUploadProgress(10);
     try {
-      setUploadProgress(50);
       const base64 = file.type.startsWith('image/')
         ? await compressImageFile(file)
         : await fileToBase64(file);
       const mediaMime = base64.match(/^data:([^;,]+)/i)?.[1] || file.type || 'image/jpeg';
 
-      setUploadProgress(80);
+      setUploadProgress(45);
       const res = await setMediaItem(key, base64, mediaMime, (pct) =>
-        setUploadProgress(Math.max(80, Math.min(99, pct)))
+        setUploadProgress(Math.max(45, Math.min(95, pct)))
       );
       const savedUrl = res.downloadUrl || base64;
-      await setStoredPhoto(key, savedUrl);
 
+      // setMediaItem already persists to IndexedDB/localStorage and publishes once.
+      // Do not call setStoredPhoto here: that would upload the same file a second time.
       if (key === 'hero_portrait') setHeroPhoto(savedUrl);
       if (key === 'celebrity_bandana_photo') setCelebrityPhoto(savedUrl);
       if (key === 'tech_setup') setTechSetupPhoto(savedUrl);
       if (key === 'walkin_custom_media') setWalkinMedia(savedUrl);
+      URL.revokeObjectURL(instantPreview);
 
       const updatedConfig = {
         ...config,
@@ -313,10 +321,11 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
           'info'
         );
       } else {
-        showToast(`Photo uploaded to Firestore media synced across all devices!`);
+        showToast('Photo uploaded and synced across devices!');
       }
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Error uploading photo. Please try another file.', 'error');
+      // Keep the instant local preview visible even if cloud publishing fails.
+      showToast(err instanceof Error ? err.message : 'Photo preview is ready, but upload failed. Please retry.', 'error');
       setUploadProgress(null);
     } finally {
       setIsUploading(false);
@@ -1007,25 +1016,34 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
 
   // 4. Project Showcase Handlers
   const handleProjectPhotoUpload = async (projectId: string, file: File) => {
+    const instantPreview = URL.createObjectURL(file);
+    const previewConfig = {
+      ...config,
+      projectPhotos: { ...config.projectPhotos, [projectId]: instantPreview },
+    };
+    setConfig(previewConfig);
+
     setIsUploading(true);
     try {
       const base64 = await compressImageFile(file);
       const res = await setMediaItem(`project_photo_${projectId}`, base64, 'image/jpeg');
       const savedUrl = res.downloadUrl || base64;
-      await setStoredPhoto(`project_photo_${projectId}`, savedUrl);
+      // setMediaItem has already cached and synced this media; avoid a duplicate upload.
+      URL.revokeObjectURL(instantPreview);
 
       const updated = {
-        ...config,
+        ...previewConfig,
         projectPhotos: {
-          ...config.projectPhotos,
+          ...previewConfig.projectPhotos,
           [projectId]: savedUrl,
         },
       };
       setConfig(updated);
       saveStoredConfig(updated);
-      showToast(res.cloudSynced ? 'Project photo uploaded and synced across devices!' : res.warning || 'Project photo saved locally.');
+      showToast(res.cloudSynced ? 'Project cover uploaded and synced across devices!' : res.warning || 'Project cover saved locally.');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Error uploading project photo.', 'error');
+      // Keep the selected cover visible so it can be reviewed or retried.
+      showToast(err instanceof Error ? err.message : 'Project cover preview is ready, but upload failed.', 'error');
     } finally {
       setIsUploading(false);
     }
@@ -1048,7 +1066,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       savedImage = res.downloadUrl || newProjectImage;
       imageCloudSynced = res.cloudSynced;
       imageWarning = res.warning;
-      await setStoredPhoto(`project_photo_${newId}`, savedImage);
+      // setMediaItem already caches and syncs the selected project cover.
     }
 
     const newProj: PortfolioProject = {
@@ -3325,15 +3343,15 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
 
                   <button
                     onClick={() => {
-                      if (window.confirm('Reset all labels, media, and playlist to factory defaults?')) {
+                      if (window.confirm('Reset site labels and playlist settings to factory defaults? Uploaded media files are not deleted.')) {
                         resetStoredConfig();
                         setConfig(getStoredConfig());
-                        showToast('Reset to factory configuration.');
+                        showToast('Site settings reset. Uploaded media was kept.');
                       }
                     }}
                     className="px-4 py-2.5 rounded-xl bg-rose-950/40 hover:bg-rose-900 border border-rose-500/30 text-rose-300 text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" /> Reset to Factory Defaults
+                    <RotateCcw className="w-3.5 h-3.5" /> Reset Site Settings
                   </button>
                 </div>
               </div>
