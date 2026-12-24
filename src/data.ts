@@ -308,6 +308,29 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
       'Student portal dashboard prototype'
     ],
   },
+  {
+    id: 'unique-homes-website',
+    title: 'Unique Homes Website',
+    category: 'web',
+    description: 'Website project showcase for Unique Homes. The live project link and approved project screenshots can be added when available.',
+    technologies: ['Website Design', 'Responsive Web Development'],
+    role: 'Website Development Showcase',
+    image: '/images/images.png',
+    isExampleConcept: true,
+    note: 'Showcase placeholder. No live demo link has been supplied yet.',
+  },
+  {
+    id: 'timber-root-interior-hub',
+    title: 'Timber Root Interior Hub',
+    category: 'web',
+    description: 'Client website project showcase for Timber Root Interior Hub.',
+    technologies: ['React', 'Vite', 'Responsive Web Development'],
+    role: 'Website Development',
+    image: '/images/images.png',
+    isExampleConcept: true,
+    note: 'Client project showcase. The official website is timberroot.name.ng.',
+    demoUrl: 'https://timberroot.name.ng/',
+  },
 ];
 
 export const UNFILTERED_THOUGHTS: UnfilteredThought[] = [
@@ -531,6 +554,16 @@ export const CELEBRITY_PLAYLIST: MusicTrack[] = [
     albumArt: '/images/StockCake-Neon Music Studio_1758587212.jpg',
     energyVibe: 'Separate Gunna track bundled in the repository.',
     tag: 'Gunna',
+  },
+  {
+    id: 'track-16',
+    title: 'Business',
+    artist: 'Moloncho',
+    genre: 'Afrobeats / Hip-Hop',
+    duration: '—',
+    albumArt: '/images/StockCake-Neon Music Studio_1758587212.jpg',
+    energyVibe: 'Moloncho — Business. Add the original audio file in Owner Studio to enable playback.',
+    tag: 'Afrobeats',
   },
 ];
 
