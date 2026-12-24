@@ -64,60 +64,57 @@
       }
     </script>
     <style>
-      html, body { margin: 0; min-height: 100%; background: #050811; color: #94a3b8; }
-      #seo-prerender { box-sizing: border-box; width: 100%; margin: 0; padding: 0; color: #94a3b8; font: 400 16px/1.7 'Plus Jakarta Sans', Arial, sans-serif; }
+      /* Paint a clean, responsive first screen before the React app takes over. */
+      html, body { margin: 0; min-height: 100%; background: #050811; color: #cbd5e1; }
+      #seo-prerender {
+        box-sizing: border-box; width: min(1120px, calc(100% - 40px));
+        margin: 0 auto; padding: 104px 0 64px;
+        color: #cbd5e1; font: 400 16px/1.7 'Plus Jakarta Sans', Arial, sans-serif;
+      }
       #seo-prerender * { box-sizing: border-box; }
-      #seo-prerender .site-nav { position: fixed; z-index: 40; top: 0; left: 0; width: 100%; height: 80px; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 0 max(24px, calc((100% - 1280px)/2)); background: rgba(5,8,17,.94); border-bottom: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(12px); }
-      #seo-prerender .wordmark { color: #f8fafc; font: 900 24px/1 'Outfit', Arial, sans-serif; letter-spacing: .12em; text-decoration: none; white-space: nowrap; }
-      #seo-prerender .wordmark span { color: #1e90ff; }
-      #seo-prerender .site-nav nav { display: flex; align-items: center; gap: 24px; }
+      #seo-prerender header {
+        min-height: 430px; display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(220px, 340px);
+        grid-template-areas: "eyebrow portrait" "heading portrait" "description portrait" "nav portrait";
+        align-content: center; align-items: center; gap: 22px 48px;
+        padding: 44px; border: 1px solid rgba(30,144,255,.24);
+        border-radius: 26px; background: linear-gradient(135deg,#0b1830 0%,#07101f 62%,#050b16 100%);
+        box-shadow: 0 20px 70px rgba(0,0,0,.28);
+      }
+      #seo-prerender header > h1 { grid-area: heading; margin: 0; color: #f8fafc; font: 800 clamp(32px,5vw,56px)/1.08 'Outfit',Arial,sans-serif; letter-spacing: -.04em; }
+      #seo-prerender header > p { margin: 0; max-width: 620px; }
+      #seo-prerender header > p:first-of-type { grid-area: eyebrow; align-self: end; margin: 0 0 2px; color: #60a5fa; font-size: 13px; letter-spacing: .12em; font-weight: 700; }
+      #seo-prerender header > p:nth-of-type(2) { grid-area: description; align-self: start; margin: 0; }
+      #seo-prerender header > nav { grid-area: nav; display: flex; flex-wrap: wrap; gap: 10px 18px; align-self: start; }
       #seo-prerender a { color: #60a5fa; text-decoration: none; }
-      #seo-prerender a:hover { color: #bfdbfe; }
-      #seo-prerender .site-nav nav a { color: #cbd5e1; font-size: 13px; font-weight: 600; white-space: nowrap; }
-      #seo-prerender .site-nav .nav-cta { padding: 10px 18px; border-radius: 8px; background: #1e90ff; color: white; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
-      #seo-prerender .hero-main { width: min(1152px, calc(100% - 48px)); min-height: 90vh; margin: 0 auto; padding: 144px 0 72px; display: grid; grid-template-columns: minmax(0, 7fr) minmax(280px, 5fr); align-items: center; gap: 48px; }
-      #seo-prerender .hero-copy { min-width: 0; }
-      #seo-prerender .hero-meta { margin: 0 0 16px; color: #1e90ff; font: 600 12px/1.5 monospace; letter-spacing: .02em; }
-      #seo-prerender .hero-meta span { color: #cbd5e1; }
-      #seo-prerender .hero-main h1 { margin: 0 0 24px; color: #f8fafc; font: 900 clamp(34px,5.2vw,62px)/1.08 'Outfit',Arial,sans-serif; letter-spacing: -.035em; }
-      #seo-prerender .hero-subtitle { max-width: 650px; margin: 0 0 28px; color: #cbd5e1; font-size: 17px; line-height: 1.7; }
-      #seo-prerender .hero-roles { display: flex; flex-wrap: wrap; gap: 4px 9px; margin: 0 0 30px; color: #94a3b8; font-size: 12px; font-weight: 600; }
-      #seo-prerender .hero-roles .accent { color: #1e90ff; }
-      #seo-prerender .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-      #seo-prerender .hero-actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 12px 18px; border-radius: 9px; color: white; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
-      #seo-prerender .hero-actions .whatsapp { background: #059669; }
-      #seo-prerender .hero-actions .celebrity { background: #1e90ff; }
-      #seo-prerender .hero-actions .unfiltered { background: #0f1d38; border: 1px solid rgba(255,255,255,.12); }
-      #seo-prerender .hero-actions .projects { background: transparent; border: 1px solid rgba(255,255,255,.2); color: #cbd5e1; }
-      #seo-prerender .hero-social { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 30px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.1); font-size: 12px; }
-      #seo-prerender .hero-social strong { color: #1e90ff; font: 600 11px monospace; }
-      #seo-prerender .hero-social a { color: #94a3b8; }
-      #seo-prerender .hero-portrait { width: min(100%, 390px); justify-self: center; }
-      #seo-prerender .hero-portrait img { display: block; width: 100%; aspect-ratio: 3/4; object-fit: cover; object-position: center top; border: 2px solid rgba(30,144,255,.45); border-radius: 18px; background: #0f1d38; box-shadow: 0 15px 40px rgba(0,0,0,.65); }
-      #seo-prerender .portrait-caption { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 0 4px; color: #94a3b8; font: 10px monospace; }
-      #seo-prerender .portrait-caption strong { color: #f8fafc; font: 700 16px 'Outfit',Arial,sans-serif; }
-      #seo-prerender section { width: min(1152px, calc(100% - 48px)); margin: 0 auto 20px; padding: 28px 32px; border: 1px solid rgba(148,163,184,.12); border-radius: 18px; background: #091222; }
+      #seo-prerender a:hover { color: #bfdbfe; text-decoration: underline; }
+      #seo-prerender header > nav a { font-size: 13px; }
+      #seo-prerender header > img {
+        grid-area: portrait; width: 100%; height: auto; max-height: 360px;
+        aspect-ratio: 3/4; object-fit: cover; object-position: center 35%;
+        border: 1px solid rgba(30,144,255,.55); border-radius: 20px;
+        box-shadow: 0 12px 36px rgba(30,144,255,.12);
+      }
+      #seo-prerender section {
+        margin-top: 22px; padding: 28px 32px; border: 1px solid rgba(148,163,184,.12);
+        border-radius: 18px; background: #091222;
+      }
       #seo-prerender h2 { margin: 0 0 12px; color: #f8fafc; font: 700 clamp(21px,3vw,28px)/1.2 'Outfit',Arial,sans-serif; }
       #seo-prerender section p { margin: 10px 0 0; max-width: 850px; }
-      @media (max-width: 900px) {
-        #seo-prerender .site-nav { padding: 0 20px; gap: 12px; }
-        #seo-prerender .site-nav nav { gap: 13px; }
-        #seo-prerender .site-nav nav a { font-size: 11px; }
-        #seo-prerender .site-nav .nav-cta { display: none; }
-        #seo-prerender .hero-main { gap: 28px; }
-      }
       @media (max-width: 700px) {
-        #seo-prerender .site-nav { height: 72px; padding: 0 18px; }
-        #seo-prerender .wordmark { font-size: 21px; }
-        #seo-prerender .site-nav nav { max-width: 58%; overflow-x: auto; gap: 14px; scrollbar-width: none; }
-        #seo-prerender .site-nav nav::-webkit-scrollbar { display: none; }
-        #seo-prerender .site-nav nav a { font-size: 11px; }
-        #seo-prerender .hero-main { width: min(calc(100% - 32px), 560px); min-height: 0; grid-template-columns: minmax(0,1fr); gap: 34px; padding: 112px 0 54px; }
-        #seo-prerender .hero-main h1 { font-size: clamp(34px,9vw,46px); }
-        #seo-prerender .hero-subtitle { font-size: 15px; }
-        #seo-prerender .hero-portrait { width: min(100%, 340px); }
-        #seo-prerender .portrait-caption { font-size: 9px; }
-        #seo-prerender section { width: calc(100% - 32px); padding: 22px 19px; }
+        #seo-prerender { width: min(100% - 28px, 540px); padding: 82px 0 36px; font-size: 14px; }
+        #seo-prerender header {
+          min-height: 0; grid-template-columns: minmax(0,1fr);
+          grid-template-areas: "eyebrow" "heading" "description" "nav" "portrait"; gap: 18px;
+          padding: 25px 21px; border-radius: 20px;
+        }
+        #seo-prerender header > h1 { font-size: clamp(31px,9vw,43px); line-height: 1.08; }
+        #seo-prerender header > p:first-of-type { margin: 0; }
+        #seo-prerender header > p:nth-of-type(2) { margin: 0; align-self: auto; }
+        #seo-prerender header > nav { gap: 9px 14px; }
+        #seo-prerender header > nav a { font-size: 12px; }
+        #seo-prerender header > img { width: min(100%, 340px); max-height: 430px; justify-self: center; }
+        #seo-prerender section { margin-top: 14px; padding: 22px 19px; }
       }
       @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
     </style>
@@ -131,51 +128,20 @@
       <!-- Semantic first-response content for crawlers and visitors before React starts.
            React replaces this fallback with the full interactive application on startup. -->
       <main id="seo-prerender">
-        <header class="site-nav">
-          <a class="wordmark" href="#home"><span>SMOKY</span> ZONE</a>
-          <nav aria-label="Main navigation">
-            <a href="#about">About</a>
-            <a href="#tech">Smork's Tech</a>
-            <a href="#unfiltered">Unfiltered</a>
-            <a href="#celebrity">Celebrity Smork</a>
-            <a href="#portfolio">Portfolio</a>
+        <header>
+          <h1>SMOKY ZONE — The Official Digital Home of SMORK</h1>
+          <p><strong>SMORK FROM THE EAST.</strong> One Mind. Different Worlds. One Authentic Journey.</p>
+          <p>SMOKY ZONE brings together technology, creative work, music commentary and real-life storytelling from Eastern Nigeria. It is the official online home of Ifeanyi Emmanuel Nnamani, known as SMORK.</p>
+          <nav aria-label="Explore Smoky Zone">
+            <a href="#about">About SMORK</a> ·
+            <a href="#tech">Technology and Services</a> · <a href="/web-development.html">Web Development</a> · <a href="/phone-software-services.html">Phone Software</a> · <a href="/virtual-assistant-services.html">Virtual Assistance</a> ·
+            <a href="#unfiltered">SMORK Unfiltered</a> ·
+            <a href="#celebrity">Celebrity SMORK</a> ·
+            <a href="#portfolio">Projects</a> ·
             <a href="#contact">Contact</a>
           </nav>
-          <a class="nav-cta" href="#contact">Work With Smork ↗</a>
+          <img src="/images/celebrity_smork.jpg" alt="SMORK, creator of Smoky Zone" width="480" height="640" fetchpriority="high" />
         </header>
-        <section id="home" class="hero-main" aria-label="Meet SMORK">
-          <div class="hero-copy">
-            <p class="hero-meta">SMORK <span>· Ifeanyi Emmanuel Nnamani · East of Nigeria 🇳🇬</span></p>
-            <h1>ONE MIND. DIFFERENT WORLDS. ONE AUTHENTIC JOURNEY.</h1>
-            <p class="hero-subtitle">I'm Ifeanyi Emmanuel Nnamani, known as Smork — building digital experiences, expressing real life, and documenting the journey as it unfolds.</p>
-            <div class="hero-roles">
-              <span>Web Developer</span><span class="accent">/</span>
-              <span class="accent">Phone Flashing &amp; Software Resets</span><span class="accent">/</span>
-              <span>Virtual Assistant</span><span class="accent">/</span>
-              <span>Digital Entrepreneur</span><span class="accent">/</span>
-              <span>Content Creator</span><span class="accent">/</span>
-              <span>Entertainment Personality</span>
-            </div>
-            <div class="hero-actions">
-              <a class="whatsapp" href="https://wa.me/2349019071679">Chat on WhatsApp</a>
-              <a class="celebrity" href="#celebrity">Celebrity Smork 💙💫</a>
-              <a class="unfiltered" href="#unfiltered">Smork Unfiltered</a>
-              <a class="projects" href="#portfolio">Projects &amp; Work</a>
-            </div>
-            <div class="hero-social">
-              <strong>@Smorkfrmdaeast</strong>
-              <a href="https://tiktok.com/@Smorkfrmdaeast">TikTok</a>
-              <a href="https://youtube.com/@Smorkfrmdaeast">YouTube</a>
-              <a href="https://instagram.com/Smorkfrmdaeast1">Instagram</a>
-              <a href="https://facebook.com/Smorkfrmdaeast1">Facebook</a>
-              <a href="https://x.com/Smorkfrmdaeast">X</a>
-            </div>
-          </div>
-          <div class="hero-portrait">
-            <img src="/images/celebrity_smork.jpg" alt="Ifeanyi Emmanuel Nnamani (SMORK), authentic portrait" width="480" height="640" fetchpriority="high" />
-            <div class="portrait-caption"><span><strong>Ifeanyi Emmanuel Nnamani</strong><br />SMORK · @Smorkfrmdaeast</span><span>Eastern Nigeria 📍</span></div>
-          </div>
-        </section>
         <section id="about" aria-labelledby="about-smork">
           <h2 id="about-smork">About Ifeanyi Emmanuel Nnamani — SMORK</h2>
           <p>SMOKY ZONE is the official digital home of Ifeanyi Emmanuel Nnamani, known as SMORK and @Smorkfrmdaeast. The platform documents a journey shaped by technology, creativity, learning, work and everyday experiences in the East of Nigeria.</p>
