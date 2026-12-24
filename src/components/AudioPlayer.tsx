@@ -434,6 +434,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
   // Start continuous audio playback or resume current track from exact paused timestamp
   const startPlayback = useCallback(async (skipVolumeReset: boolean = false) => {
+    const requestId = trackSwitchRequestRef.current;
     const track = currentTrackRef.current;
     const audio = audioRef.current;
     if (!audio) return;
@@ -448,6 +449,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
     if (isSameTrack && hasLoadedSource) {
       await ensureAudioContext(loadedSrcRef.current || undefined);
+      if (requestId !== trackSwitchRequestRef.current || currentTrackRef.current.id !== track.id) return;
 
       if (audio.ended) {
         audio.currentTime = 0;
@@ -479,7 +481,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
     // Load fresh track source
     const resolvedSrc = await resolveAudioSrc(track);
-    if (!audioRef.current) return;
+    if (requestId !== trackSwitchRequestRef.current || currentTrackRef.current.id !== track.id || !audioRef.current) return;
     if (!resolvedSrc) {
       setAudioNotice("This track's audio file is not bundled yet. Add its original audio file in Owner Studio.");
       setIsPlaying(false);
@@ -490,6 +492,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     setAudioNotice(null);
 
     await ensureAudioContext(resolvedSrc);
+    if (requestId !== trackSwitchRequestRef.current || currentTrackRef.current.id !== track.id) return;
 
     const activeAudio = audioRef.current;
     const prevTime = isSameTrack ? pausedTimeRef.current : 0;
@@ -605,10 +608,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
       if (shouldAutoPlay) {
         await audio.play();
-        if (requestId !== trackSwitchRequestRef.current) {
-          audio.pause();
-          return;
-        }
+        if (requestId !== trackSwitchRequestRef.current) return;
         setIsPlaying(true);
         startVisualizer();
         updateMediaSession(targetTrack, true);
