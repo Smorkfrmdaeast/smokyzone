@@ -1168,6 +1168,50 @@ export const getMediaItem = async (key: string): Promise<string | null> => {
   return CODE_SYNCED_FALLBACKS[sanitizedKey] || CODE_SYNCED_FALLBACKS[key] || null;
 };
 
+// Check media availability without downloading a potentially large video/audio payload.
+export const hasMediaItem = async (key: string): Promise<boolean> => {
+  const sanitizedKey = key.replace(/[^a-zA-Z0-9_-]/g, '_');
+
+  try {
+    const idb = await openDB();
+    const cached = await new Promise<boolean>((resolve) => {
+      const tx = idb.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).get(sanitizedKey);
+      req.onsuccess = () => resolve(Boolean(req.result));
+      req.onerror = () => resolve(false);
+    });
+    if (cached) return true;
+  } catch {
+    // Continue to the other caches and cloud metadata.
+  }
+
+  try {
+    if (
+      localStorage.getItem(`smokyzone_media_${sanitizedKey}`) ||
+      localStorage.getItem(`smokyzone_photo_${sanitizedKey}`)
+    ) return true;
+  } catch {
+    // Ignore unavailable local storage.
+  }
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+  if (Date.now() < firestoreOfflineUntil) return false;
+
+  try {
+    const snap = await getDoc(doc(db, 'media_items', sanitizedKey));
+    if (!snap.exists()) return false;
+    const data = snap.data();
+    return data.isChunked === true
+      ? Number(data.chunkCount || 0) > 0
+      : Boolean(data.downloadUrl || data.data);
+  } catch (err) {
+    if (isFirestoreOfflineError(err)) {
+      firestoreOfflineUntil = Date.now() + 20_000;
+    }
+    return false;
+  }
+};
+
 export const removeMediaItem = async (key: string): Promise<void> => {
   const sanitizedKey = key.replace(/[^a-zA-Z0-9_-]/g, '_');
   try {
