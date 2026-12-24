@@ -560,7 +560,7 @@ export const CELEBRITY_PLAYLIST: MusicTrack[] = [
     genre: 'Afrobeats / Hip-Hop',
     duration: '—',
     albumArt: '/images/StockCake-Neon Music Studio_1758587212.jpg',
-    energyVibe: 'Moloncho — Business. Original audio source can be added in Owner Studio.'
+    energyVibe: 'Moloncho — Business. Original audio source can be added in Owner Studio.',
     tag: 'Afrobeats',
   },
 ];
